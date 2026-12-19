@@ -101,21 +101,44 @@ function heroHead(A,blink,headYaw,headPitch,breath){
 }
 // Motion controller: two-bone IK leg solve, stance-phase foot contacts in
 // world space, smooth swing trajectory and predictive foot placement.
-const gait={feet:[],distance:0,turn:0,speed:0,look:0,lookPitch:0,lean:0,lastX:0,lastZ:0,settled:true};
-function resetGait(){gait.feet=[];gait.speed=0;gait.settled=true;gait.lastX=player.x;gait.lastZ=player.z}
-function footWorld(side,z=0){return add(V(player.x,.115,player.z),rotate(V(side*.103,0,z),player.angle))}
+const gait={feet:[],distance:0,turn:0,speed:0,look:0,lookPitch:0,lean:0,lastX:0,lastZ:0,settled:true,runCycle:0,running:false,runBlend:0};
+function resetGait(){gait.feet=[];gait.speed=0;gait.running=false;gait.runBlend=0;gait.runCycle=0;gait.settled=true;gait.lastX=player.x;gait.lastZ=player.z}
+function footWorld(side,z=0){const p=add(V(player.x,.115,player.z),rotate(V(side*.103,0,z),player.angle));p[1]+=groundAt(p[0],p[2]);return p}
 function animateGait(dt,traveled,delta){
  let speed=dt>0?traveled/dt:0;gait.speed+=(speed-gait.speed)*min(1,dt*10);gait.turn+=(delta-gait.turn)*min(1,dt*8);
  if(!gait.feet.length||hypot(player.x-gait.lastX,player.z-gait.lastZ)>1.25){
   gait.feet=[{p:footWorld(-1),from:footWorld(-1),to:footWorld(-1),u:0,swing:false,side:-1,yaw:player.angle,fromYaw:player.angle,toYaw:player.angle},{p:footWorld(1),from:footWorld(1),to:footWorld(1),u:0,swing:false,side:1,yaw:player.angle,fromYaw:player.angle,toYaw:player.angle}];gait.settled=true;
  }
  gait.lastX=player.x;gait.lastZ=player.z;
+ let runTarget=clamp((gait.speed-2.15)/1.25);gait.runBlend+=(runTarget-gait.runBlend)*min(1,dt*8);
+ if(gait.runBlend>.50||gait.running&&gait.runBlend>.25){
+  if(!gait.running){gait.running=true;gait.runCycle=0;for(let f of gait.feet){f.runPhase=-1;f.runStance=false;}}
+  // Running: 40% stance, 60% swing; opposite foot phases allow true flight.
+  let cycle=1.78+.15*gait.runBlend;gait.runCycle=(gait.runCycle+traveled/cycle)%1.;
+  for(let f of gait.feet){
+    let phase=(gait.runCycle+(f.side>0?.5:0))%1,stance=phase<.39;
+    if(stance){
+      if(!f.runStance){f.p=footWorld(f.side,-cycle*.195);f.yaw=player.angle;f.runStance=true;}
+      f.swing=false;f.u=0; // anchored touchdown during stance
+    }else{
+      let u=(phase-.39)/.61;
+      if(f.runStance||f.runPhase<0){f.from=f.p.slice();f.fromYaw=f.yaw;f.runStance=false;}
+      // Predict touchdown from remaining duration and root travel.
+      let target=footWorld(f.side,-(cycle*.195+cycle*.61*(1-u)));
+      let a=u*u*(3-2*u);f.p=mix(f.from,target,a);
+      f.p[1]+=Math.pow(sin(PI*u),1.2)*(.21+.075*gait.runBlend);f.yaw=f.fromYaw+atan2(sin(player.angle-f.fromYaw),cos(player.angle-f.fromYaw))*a;
+      f.swing=true;f.u=u;
+    }
+    f.runPhase=phase;
+  }
+ }else{
+  if(gait.running){gait.running=false;for(let f of gait.feet){f.from=f.p.slice();f.to=footWorld(f.side);f.fromYaw=f.yaw;f.toYaw=player.angle;f.swing=true;f.u=0;}}
  let moving=gait.speed>.10,duration=clamp(.35-gait.speed*.056,.24,.35),stepLen=clamp(gait.speed*duration+.16,.16,.62);
  // The support foot remains stationary; only one swing foot is lifted.
  for(let f of gait.feet)if(f.swing){
   let support=gait.feet.find(k=>k!==f&&!k.swing),supportReach=support?hypot(support.p[0]-player.x,support.p[2]-player.z):0;
   f.u=min(1,f.u+dt/duration*(1+clamp((supportReach-.35)*7,0,2)));let a=f.u*f.u*(3-2*f.u);
-  f.p=mix(f.from,f.to,a);f.yaw=f.fromYaw+atan2(sin(f.toYaw-f.fromYaw),cos(f.toYaw-f.fromYaw))*a;f.p[1]=.115+sin(PI*f.u)**1.45*(moving?.105:.045);
+  f.p=mix(f.from,f.to,a);f.yaw=f.fromYaw+atan2(sin(f.toYaw-f.fromYaw),cos(f.toYaw-f.fromYaw))*a;f.p[1]+=sin(PI*f.u)**1.45*(moving?.105:.045);
   if(f.u>=1){f.p=f.to.slice();f.swing=false;}
  }
  if(!gait.feet.some(f=>f.swing)){
@@ -125,17 +148,18 @@ function animateGait(dt,traveled,delta){
    let f=c.f;f.from=f.p.slice();f.fromYaw=f.yaw;f.toYaw=player.angle;f.to=footWorld(f.side,moving?-stepLen:0);f.u=0;f.swing=true;gait.settled=false;
   }else if(!moving)gait.settled=true;
  }
+ }
  // Rotate head towards interaction without snapping; a restrained idle scan.
  let desired=0;if(active?.p||focusTarget?.p){let p=(active||focusTarget).p;let d=atan2(p[0]-player.x,-(p[2]-player.z))-player.angle;desired=clamp(atan2(sin(d),cos(d)),-.85,.85);}
  else desired=.13*sin(time*.53)+.045*sin(time*1.7);
  gait.look+=(desired-gait.look)*min(1,dt*4);gait.lookPitch+=(0-gait.lookPitch)*min(1,dt*4);
- gait.lean+=(clamp(gait.speed*.022,0,.05)-gait.lean)*min(1,dt*6);
+ gait.lean+=(clamp(gait.speed*.022,0,.13)+gait.runBlend*.055-gait.lean)*min(1,dt*6);
 }
 function twoBone(hip,ankle,pole,l1,l2){
  let v=sub(ankle,hip),d=clamp(len(v),.045,l1+l2-.003),dir=norm(v),a=(l1*l1-l2*l2+d*d)/(2*d),height=sqrt(max(0,l1*l1-a*a)),bend=norm(sub(pole,mul(dir,dot(pole,dir))));return add(hip,add(mul(dir,a),mul(bend,height)))
 }
 function heroBody(){
- let p=V(player.x,0,player.z),yaw=player.angle,walk=clamp(gait.speed/1.9),cyc=player.phase,breath=sin(time*2.1),sway=.015*walk*sin(cyc),bob=.014*walk*cos(cyc*2)+.004*breath-.04*walk;
+ let p=V(player.x,player.ground,player.z),yaw=player.angle,walk=clamp(gait.speed/1.9),run=gait.runBlend,cyc=gait.running?gait.runCycle*TAU:player.phase,breath=sin(time*2.1),sway=.015*walk*sin(cyc),bob=.014*walk*cos(cyc*2)+.004*breath-.04*walk+run*(.055-.045*cos(cyc*2));
  const stanceReach=max(0,...gait.feet.filter(f=>!f.swing).map(f=>hypot(f.p[0]-player.x,f.p[2]-player.z)));bob-=clamp((stanceReach-.33)*.20,0,.046);let hipsY=.89+bob,torsoAngle=.055*walk*sin(cyc)+gait.turn*.06,lean=gait.lean;
  const A=(x,y,z)=>add(p,rotate(V(x+sway,y+bob,z-(y-.8)*lean),yaw+(y>1.02?torsoAngle:0)));
  const E=(x,y,z)=>A(x,y,z);
@@ -170,18 +194,18 @@ function heroBody(){
   box(foot,.127,.118,.249,0x192334,footYaw,.19*lift);box(add(foot,V(0,-.054)),.137,.029,.258,0x0f1824,footYaw,.12*lift);
   box(add(ankle,rotate(V(0,.043,.011),yaw)),.118,.16,.115,0x243349,yaw);
   // Articulated shoulder and elbow counter-swing; breathing and wrist follow-through.
-  let swing=walk*.138*sin(cyc+(side<0?PI:0)),sag=.011*sin(time*1.8+side);
-  let shoulder=A(side*.199,1.348,0),elbow=A(side*.225,1.12,swing),wrist=A(side*.183,.91,swing*1.66-.04+sag);
+  let swing=walk*(.138+.14*run)*sin(cyc+(side<0?PI:0)),sag=.011*sin(time*1.8+side);
+  let shoulder=A(side*.199,1.348,0),elbow=A(side*.225,1.12+.045*run,swing),wrist=A(side*.183,.91+.22*run+swing*.15*run,swing*(1.66-.78*run)-.04-.23*run+sag);
   tube(shoulder,elbow,.075,.054,red,18,.94);ellipsoid((x,y,z)=>add(shoulder,V(x,y,z)),V(),.076,.070,.073,red,12,8);
   tube(elbow,wrist,.051,.038,navy,16,.91);
-  tube(mix(elbow,wrist,.72),wrist,.052,.044,0x516175,16);tube(wrist,add(wrist,V(0,-.079,.009)),.039,.027,0x192334,16,.72);
+  tube(mix(elbow,wrist,.72),wrist,.052,.044,0x516175,16);tube(wrist,add(wrist,mul(norm(sub(wrist,elbow)),.073)),.039,.027,0x192334,16,.72);
   // Glove fingers and thumb, subtle cybernetic seam.
   for(let i=0;i<4;i++){let a=add(wrist,rotate(V((i-1.5)*.015,-.061,.004),yaw));tube(a,add(a,V(0,-.023,0)),.009,.007,0x263647,8)}
   tube(add(wrist,rotate(V(-side*.032,-.032,-.008),yaw)),add(wrist,rotate(V(-side*.04,-.072,-.014),yaw)),.012,.009,0x273545,8);
  }
  tube(A(0,1.44,0),A(0,1.55,-.004),.050,.057,0xba887b,20);
  let b=(time+.4)%5.3,blink=b<.12?1:active?2:0;
- cachedHead(E,blink,gait.look,gait.lookPitch+.016*breath,breath);
+ cachedHead(E,blink,gait.look,gait.lookPitch+.016*breath-.05*run,breath+run*sin(cyc)*1.8);
 }
 
 // Pre-bake geometry and UVs per expression, update the articulated transform

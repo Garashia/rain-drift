@@ -21,8 +21,8 @@ const names=['アキ / 珈琲店主','レン / 技師','ミナ / 食堂の店主
 function material(c,s){return mul(rgb(c),s)}
 function rectCollider(x,z,w,d,h=4){colliders.push({x,z,w,d,h})}
 function localCollider(s,x,z,w,d,h=4){const p=s.at(x,0,z);rectCollider(p[0],p[2],d,w,h)}
-function solid(x,y,z,w,h,d,c,a=0){
- box(V(x,y,z),w,h,d,c,a);rectCollider(x,z,a?d:w,a?w:d,y+h/2)
+function solid(x,y,z,w,h,d,c,a=0,m=null){
+ box(V(x,y,z),w,h,d,c,a,0,m);rectCollider(x,z,a?d:w,a?w:d,y+h/2)
 }
 function cyl(p,r,h,c,n=10,a=0){
  const at=(k,y)=>add(p,rotate(V(r*cos(k*TAU/n),y,r*sin(k*TAU/n)),a));
@@ -59,7 +59,7 @@ function makeAtlas(){
  upload(c)
 }
 function sign(at,a,x,y,z,w,h,t,c=0xffffff){
- box(at(x,y,z-.055),w+.13,h+.12,.12,0x111e2b,a);panel(at(x,y,z+.018),rotate(V(w*.5),a),V(0,h*.5),c,1,t)
+ box(at(x,y,z-.055),w+.13,h+.12,.12,0x111e2b,a);panel(at(x,y,z+.018),rotate(V(w*.5),a),V(0,h*.5),c,2,t)
 }
 function interactable(kind,name,p,lines,extra={}){
  let o={kind,name,p,lines,id:landmarks.length,...extra};landmarks.push(o);return o
@@ -68,8 +68,8 @@ function table(s,x,z,w=1.25,d=.8){
  const p=s.at(x,.73,z);box(p,w,.10,d,0x81583f,s.a);box(s.at(x,.38,z),.12,.73,.12,steel,s.a);localCollider(s,x,z,w,d,.8)
 }
 function seat(s,x,z,c=0x5b3e38){
- box(s.at(x,.42,z),.49,.12,.51,c,s.a);box(s.at(x,.19,z),.08,.38,.08,steel,s.a);
- box(s.at(x,.70,z-.21),.49,.43,.10,c,s.a)
+ box(s.at(x,.42,z),.49,.12,.51,c,s.a,0,-4);box(s.at(x,.19,z),.08,.38,.08,steel,s.a);
+ box(s.at(x,.70,z-.21),.49,.43,.10,c,s.a,0,-4);localCollider(s,x,z,.51,.53,.88)
 }
 function shelf(s,x,z,w,h,c=0x453e39){
  const a=s.a;
@@ -81,7 +81,7 @@ function shelf(s,x,z,w,h,c=0x453e39){
  localCollider(s,x,z,w,.55,h)
 }
 function plant(p,s=.8){
- cyl(add(p,V(0,.23*s)),.25*s,.46*s,0x765a47,8);
+ cyl(add(p,V(0,.23*s)),.25*s,.46*s,0x765a47,8);rectCollider(p[0],p[2],.48*s,.48*s,.50*s);
  for(let j=0;j<7;j++){let a=j*TAU/7,tip=add(p,V(.34*cos(a)*s,(.7+.15*sin(j))*s,.34*sin(a)*s));line3(add(p,V(0,.35*s)),tip,.035,0x43744d);
  panel(tip,V(.16*s),V(0,.12*s),j%2?0x6b9c58:0x477d51)}
 }
@@ -89,10 +89,10 @@ function buildShop(spec,i){
  const [name,en,color,type,side,z]=spec,a=side===-1?-PI/2:PI/2,x=side*7.7;
  const at=(u,y,v)=>add(V(x,0,z),rotate(V(u,y,v),a)),s={name,type,side,z,x,a,at,color,loX:min(x,x+side*8.5),hiX:max(x,x+side*8.5)};
  shops.push(s);
- const piece=(u,y,v,w,h,d,c)=>box(at(u,y,v),w,h,d,c,a);
+ const piece=(u,y,v,w,h,d,c,m=null)=>box(at(u,y,v),w,h,d,c,a,0,m);
  const wall=(u,y,v,w,h,d,c)=>{piece(u,y,v,w,h,d,c);localCollider(s,u,v,w,d,y+h/2)};
  // Full, continuous room: three sides, floor, ceiling, front windows around a sliding opening.
- piece(0,.045,-4.25,12.9,.09,8.5,0x5e4a3e);piece(0,3.56,-4.25,13.0,.24,8.5,0x34434a);
+ piece(0,.045,-4.25,12.9,.09,8.5,0x7a5d48,-9);piece(0,3.56,-4.25,13.0,.24,8.5,0x34434a,-3);
  wall(0,1.74,-8.48,13,3.48,.19,0x424b4e);for(let d of [-1,1])wall(d*6.49,1.74,-4.25,.21,3.48,8.52,0x35434b);
  for(let d of [-1,1]){
   wall(d*4, .36,0,5.3,.72,.24,0x34434c);wall(d*4,3.10,0,5.3,.9,.24,0x34434c);
@@ -108,10 +108,14 @@ function buildShop(spec,i){
  doors.push({s,open:0,p:at(0,0,0),a});
  // Tall occupied building over the shop.
  let h=pick([16,21,29,37]);
- piece(0,4.85+h/2,-4.27,13.1,h,8.65,night);
+ piece(0,4.85+h/2,-4.27,13.1,h,8.65,0x384450,-3);
+ // Interior-mapped side and rear windows as well as the avenue façade.
+ panel(at(0,4.85+h*.5,-8.61),rotate(V(-6.4),a),V(0,h*.49),0xffffff,-6);
+ for(let side of [-1,1])panel(at(side*6.56,4.85+h*.5,-4.27),rotate(V(0,0,side*4.18),a),V(0,h*.49),0xffffff,-6);
+ 
  for(let k=0;k<Math.ceil(h/14);k++){
   const n=Math.ceil(h/14),step=h/n;
-  panel(at(0,4.85+step*(k+.5),.085),rotate(V(6.4),a),V(0,step*.49),0xffffff,1,6+i%5)
+  panel(at(0,4.85+step*(k+.5),.085),rotate(V(6.4),a),V(0,step*.49),0xffffff,-6,0)
  }
  for(let j=0;j<floor(h/3.3);j++)piece(0,5.0+j*3.3,.18,13.2,.13,.39,steel);
  piece(0,5+h,-4.25,10.5,.45,6.5,0x2c3843);
@@ -162,29 +166,29 @@ function buildShop(spec,i){
 function buildCity(){
  makeAtlas();batch=pavement;zone=-1;panel(V(),V(150),V(0,0,-150),night,3);pavement.send();batch=fixed;
  for(let s of [-1,1]){
-  box(V(s*6.8,.075,-9),2.25,.15,100,0x3d4548);
+  box(V(s*6.8,.075,-9),2.25,.15,100,0x5f6a70,0,0,-5);
   for(let z=-57;z<40;z+=2.5){
    panel(V(s*6.8,.156,z),V(1.1),V(0,0,.012),0x242f35);
    box(V(s*5.7,.096,z),.14,.19,2.45,0x8e8170);
   }
   for(let z=-48;z<39;z+=7.5)panel(V(s*.14,.014,z),V(.045),V(0,0,2.3),0xc4a36a);
   for(let z=-46;z<40;z+=15){
-   const p=V(s*5.74,0,z);cyl(add(p,V(0,2.4)),.095,4.8,steel,8);
-   box(add(p,V(-s*.56,4.84)),1.22,.12,.17,steel);box(add(p,V(-s*1.05,4.76)),.48,.08,.36,0xbbfaff);
+   const p=V(s*5.74,0,z);cyl(add(p,V(0,2.4)),.095,4.8,steel,8);rectCollider(p[0],p[2],.23,.23,4.8);
+   box(add(p,V(-s*.56,4.84)),1.22,.12,.17,steel);box(add(p,V(-s*1.05,4.76)),.48,.08,.36,0xbbfaff,0,0,-7);
    for(let j=0;j<4;j++)box(add(p,V(0,.15+j*.12)),.24,.06,.24,0x6a6f6b);
   }
  }
  shopSpecs.forEach(buildShop);
  // Back lanes on each side with passages between the individual buildings.
  for(let s of [-1,1]){
-  for(let z=-47;z<=32;z+=16){let h=rnd(18,47);solid(s*23,h/2,z,8,h,13,0x273440);panel(V(s*18.94,h/2,z),V(0,0,6.35),V(0,h*.49),0xffffff,1,6+floor(rnd(0,5)));
+  for(let z=-47;z<=32;z+=16){let h=rnd(18,47);solid(s*23,h/2,z,8,h,13,0x273440);panel(V(s*18.94,h/2,z),V(0,0,6.35),V(0,h*.49),0xffffff,-6,0);
    for(let j=0;j<4;j++)box(V(s*18.72,4+j*3,z),.51,.13,12.4,0x49545a)
   }
-  for(let z of [2,-18,-38,23]){box(V(s*11,.038,z),7.6,.075,2.8,0x393d40);for(let j=0;j<2;j++)box(V(s*(9+j*4),.48,z+2.1),1.4,.96,.82,0x4d4541)}
+  for(let z of [2,-18,-38,23]){box(V(s*11,.038,z),7.6,.075,2.8,0x505960,0,0,-5);for(let j=0;j<2;j++)solid(s*(9+j*4),.48,z+2.1,1.4,.96,.82,0x4d4541)}
  }
  // Terminus gate, covered lantern plaza and memorial.
  for(let i=-4;i<=4;i++)box(V(i*1.25,.026,-44),.78,.052,3.1,0xb8b3a8);
- box(V(0,.05,-50),15,.1,10,0x364448);
+ box(V(0,.05,-50),15,.1,10,0x58666b,0,0,-5);
  for(let s of [-1,1]){
   solid(s*5.9,4.2,-43,.6,8.4,.85,0x33434d);
   for(let j=0;j<3;j++)box(V(s*5.9,6.4+j*.6,-43),.75,.1,.96,amber)
@@ -197,7 +201,7 @@ function buildCity(){
  // Small exterior machines and planted corners punctuate the storefronts.
  for(let i=0;i<6;i++){
    let s=shops[i],x=s.x-s.side*.64,z=s.z-5.45,c=s.color;
-   solid(x,.94,z,.71,1.88,.96,0x2c3940);box(V(x-s.side*.37,1.36,z),.056,.60,.65,0x142c34);
+   solid(x,.94,z,.71,1.88,.96,0x52636c,0,-4);box(V(x-s.side*.37,1.36,z),.056,.60,.65,0x142c34,0,0,-4);
    box(V(x-s.side*.405,1.51,z),.04,.13,.55,c);for(let j=0;j<4;j++)box(V(x-s.side*.414,1.24,z-.23+j*.15),.03,.17,.1,[amber,teal,pink,0xd6ebba][j]);
    box(V(x-s.side*.39,.52,z),.06,.19,.5,0x111a23);
    plant(V(s.x-s.side*.6,0,s.z+5.6),.87);
@@ -205,14 +209,16 @@ function buildCity(){
  // Civic details at human scale.
  for(let i=0;i<6;i++){
   let s=i%2?1:-1,z=23-i*12,p=V(s*5.15,0,z);
-  solid(p[0],.48,p[2],.66,.96,.76,0x43525b);box(add(p,V(0,.97)),.71,.10,.79,0x69818a);
-  if(i%2===0){box(V(s*6.3,.48,z-2.2),1.3,.18,2,0x74614b);box(V(s*6.7,.8,z-2.2),.13,.72,2,0x74614b)}
+  solid(p[0],.48,p[2],.66,.96,.76,0x43525b);box(add(p,V(0,.97)),.71,.10,.79,0x69818a,0,0,-2);
+  if(i%2===0){let bz=i===4?-31.5:z-2.2;box(V(s*6.3,.48,bz),1.3,.15,2,0x74614b,0,0,-9);box(V(s*6.7,.8,bz),.13,.72,2,0x74614b,0,0,-9);
+   for(let q of [-1,1])box(V(s*6.3,.22,bz+q*.78),.88,.40,.12,0x6f8791,0,0,-2);
+   rectCollider(s*6.3,bz,1.3,2,1.17);}
  }
  for(let q=0;q<8;q++){
   const z=30-q*11;for(let j=0;j<18;j++){const x=-7.5+j*.875;line3(V(x,6.1+.038*x*x,z),V(x+.875,6.1+.038*(x+.875)**2,z),.025,0x13222b)}
  }
  // Distant towers and pedestrian bridge, with no collision at head height.
- for(let x=-54;x<=54;x+=12)for(let z of [-67,50]){let h=rnd(22,58);box(V(x,h/2,z),10,h,10,0x253844);panel(V(x,h/2,z+(z<0?5.06:-5.06)),V(4.9),V(0,h*.49),0xffffff,1,6+floor(rnd(0,5)))}
+ for(let x=-54;x<=54;x+=12)for(let z of [-67,50]){let h=rnd(22,58);box(V(x,h/2,z),10,h,10,0x253844);panel(V(x,h/2,z+(z<0?5.06:-5.06)),V(4.9),V(0,h*.49),0xffffff,-6,0)}
  box(V(0,10.1,-19),45,.74,4.2,0x233743);box(V(0,10.6,-17.1),45,.22,.29,teal);box(V(0,10.6,-20.9),45,.22,.29,steel);
  // Road is bounded at the district edges; actual entrances and alleys remain free.
  for(let s of [-1,1])rectCollider(s*27,-9,1,104);rectCollider(0,-58,55,1);rectCollider(0,40,55,1);
@@ -229,7 +235,7 @@ function doorGap(d){return .05+1.29*d.open}
 function doorParts(dt){
  batch=movable;
  for(let d of doors){const {s}=d,ds=len(sub(V(player.x,0,player.z),d.p));d.open=clamp(d.open+(ds<3.25?dt*2.5:-dt*2),0,1);
- for(let k of [-1,1]){const x=k*(.65+1.25*d.open);box(s.at(x,1.42,.26),1.25,2.84,.12,0x31454c,s.a);box(s.at(x,1.53,.344),.96,1.97,.036,0x263b43,s.a);box(s.at(x-k*.43,1.43,.38),.045,1.11,.06,s.color,s.a)}
+ for(let k of [-1,1]){const x=k*(.65+1.25*d.open);box(s.at(x,1.42,.26),1.25,2.84,.12,0x596b76,s.a,0,-2);box(s.at(x,1.53,.344),.96,1.97,.036,0x263b43,s.a,0,-4);box(s.at(x-k*.43,1.43,.38),.045,1.11,.06,s.color,s.a,0,-7)}
  }
 }
 function cityMotion(){
