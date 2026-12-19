@@ -24,3 +24,12 @@
 - 発光マスクに対する低解像度の分離型ブラー、ブルーム合成。HUDでは v3.0 表示。
 - ベンチや街路家具の衝突、歩道・床の高さ補正、走行時の衝突サブステップ。
 - キャッシュ回避用 https://garashia.github.io/rain-drift/v3.html
+
+## v4.0 — 顔・走行フォーム
+- 成人女性のオリジナル生成イラストを、立体頭部の顔用UVアルベドとして使用。輪郭・顎・鼻・頬を造形し直し、連続するアーティスト指定法線と補間でポリゴン境界の陰影を解消。目・鼻・口の位置をメッシュのランドマークに合わせる。顔アップでは高密度、通常移動は簡素化した頭部メッシュ。
+- 毛束の曲面と頂点色を調整し、髪のシルエットを再設計。瞬き、視線、会話時テクスチャを維持。
+- 肩からの腕振り・肘の相対屈曲・手首と手の向き・前傾・腰の上下動と、足の接地34%・遊脚66%・回収・飛行期・踏み出しを再設計。
+- 参考：Little, Jones, DeBruine (2011), Facial attractiveness: evolutionary based research, https://pmc.ncbi.nlm.nih.gov/articles/PMC3130383/ （魅力の判断に関する複数の要因と個人差）
+- 参考：Junya Motomura (2015), GuiltyGearXrd’s Art Style : The X Factor Between 2D and 3D, https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf （意図的な法線調整）
+- 参考：https://www.animeoutline.com/how-to-draw-anime-characters-tutorial/ （アニメ表現ごとの顔比率と表情）
+- 新規URL：https://garashia.github.io/rain-drift/v4.html

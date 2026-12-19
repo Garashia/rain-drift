@@ -217,7 +217,7 @@ vec3 brdf(vec3 baseColor,vec3 n,vec3 v,float rough,float metal){
 void main(){
  vec3 c=tint;float alpha=1.,emit=0.;
  vec3 v=normalize(eye*vec3(1.,mirror,1.)-wp);
- if(mode>0.5&&mode<2.5)c*=texture(atlas,uv).rgb;
+ if(mode>0.5&&mode<2.05)c*=texture(atlas,uv).rgb;
  if(mode>2.5&&mode<3.5){
    vec2 p=gl_FragCoord.xy/res;
    vec2 ground=wp.xz;
@@ -279,10 +279,14 @@ void main(){
  }
  if(mode>1.5&&mode<2.05){emit=smoothstep(.24,.72,max(c.r,max(c.g,c.b)));c*=.94+emit*.18;}
  if(mode>2.05&&mode<2.5){
-  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
-  n=faceforward(n,normalize(wp-eye),n);
-  float key=.64+.13*max(0.,dot(n,normalize(vec3(-.4,.85,.55))));
-  c=c*key+vec3(.018,.031,.061)*max(0.,dot(n,vec3(.84,.22,.1)));
+  // Artist-directed interpolated normal, encoded per vertex. No derivative
+  // bands across cheeks or nose; no emissive bloom on the skin.
+  vec3 n=normalize(tint*2.-1.);
+  vec3 albedo=texture(atlas,uv).rgb;
+  float nd=dot(n,normalize(vec3(-.35,.62,-.55)));
+  float key=.72+.11*smoothstep(-.52,.6,nd);
+  float edge=pow(1.-max(0.,dot(v,n)),3.)*.06;
+  c=albedo*key+vec3(.031,.045,.069)*max(0.,dot(n,vec3(.84,.22,.1)))+vec3(.10,.15,.21)*edge;
  }
  if(mode>=0.&&mode<.5&&max(c.r,max(c.g,c.b))<.9){
   vec2 grainUV=vec2(wp.x+wp.z,wp.y+wp.z*.2);
