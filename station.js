@@ -35,7 +35,7 @@ const fleet=[
 const trainBatches=[],trainState=[],seenTrains=new Set();
 let railDecalTexture;
 function buildRailDecals(){
- const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=640;let g=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=896;let g=canvas.getContext('2d');
  for(let d of fleet){
   let x=d.id%5*256,y=floor(d.id/5)*128;g.save();g.translate(x,y);
   g.fillStyle='#111e2b';g.fillRect(0,0,256,128);
@@ -47,18 +47,18 @@ function buildRailDecals(){
   g.fillRect(16,110,72,3);for(let k=0;k<14;k++)g.fillRect(132+k*7,109,k%3===0?4:2,9);
   g.restore();
  }
- const signs=[['きっぷ・入場券','TICKETS'],['自動改札','GATES'],['1–6 番線','PLATFORMS'],['係員用階段','STAFF ACCESS'],['発着案内','DEPARTURES']];
- for(let i=0;i<signs.length;i++){g.save();g.translate(i*256,512);g.fillStyle='#122934';g.fillRect(0,0,256,128);g.fillStyle=i===3?'#e7b873':'#9df3ee';g.fillRect(8,7,240,4);g.textAlign='center';g.font='bold 36px sans-serif';g.fillText(signs[i][0],128,57,240);g.font='bold 16px sans-serif';g.fillStyle='#d1e5e7';g.fillText(signs[i][1],128,94,240);g.restore();}
+ const signs=[['きっぷ・入場券','TICKETS'],['自動改札','GATES'],['1–6 番線','PLATFORMS'],['係員用階段','STAFF ACCESS'],['発着案内','DEPARTURES'],['地下街 B1','UNDERGROUND'],['展望階 2F','SKY WALK'],['ホーム 1F','PLATFORMS'],['展望ブリッジ','SKY BRIDGE'],['雨音ギャラリー','RAIN GALLERY'],['夜光ラウンジ','NIGHT LOUNGE'],['地下商店街','MARKET'],['記憶書房','MEMORY BOOKS'],['雨路珈琲','RAIN COFFEE'],['ロッカー','LOCKERS']];
+ for(let i=0;i<signs.length;i++){g.save();g.translate(i%5*256,512+floor(i/5)*128);g.fillStyle='#122934';g.fillRect(0,0,256,128);g.fillStyle=i===3?'#e7b873':'#9df3ee';g.fillRect(8,7,240,4);g.textAlign='center';g.font='bold 36px sans-serif';g.fillText(signs[i][0],128,57,240);g.font='bold 16px sans-serif';g.fillStyle='#d1e5e7';g.fillText(signs[i][1],128,94,240);g.restore();}
  railDecalTexture=tex();gl.bindTexture(gl.TEXTURE_2D,railDecalTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
 }
 function trainDecal(d,x,y,z,w,h){
  let side=Math.sign(x);
- quad(V(x,y+h/2,z+side*w/2),V(x,y+h/2,z-side*w/2),V(x,y-h/2,z-side*w/2),V(x,y-h/2,z+side*w/2),0xffffff,-14,0,{u:(d.id%5+.008)/5,v:(floor(d.id/5)+.012)/5,sw:.984/5,sh:.976/5});
+ quad(V(x,y+h/2,z+side*w/2),V(x,y+h/2,z-side*w/2),V(x,y-h/2,z-side*w/2),V(x,y-h/2,z+side*w/2),0xffffff,-14,0,{u:(d.id%5+.008)/5,v:(floor(d.id/5)+.012)/7,sw:.984/5,sh:.976/7});
 }
 function stationLabel(x,y,z,w,h,id){
  stationB(x,y,z-.05,w+.08,h+.08,.10,0x0d222e,-4);
- quad(V(x-w/2,y+h/2,z+.012),V(x+w/2,y+h/2,z+.012),V(x+w/2,y-h/2,z+.012),V(x-w/2,y-h/2,z+.012),0xffffff,-14,0,{u:(id+.008)/5,v:(4+.012)/5,sw:.984/5,sh:.976/5});
+ quad(V(x-w/2,y+h/2,z+.012),V(x+w/2,y+h/2,z+.012),V(x+w/2,y-h/2,z+.012),V(x-w/2,y-h/2,z+.012),0xffffff,-14,0,{u:(id%5+.008)/5,v:(4+floor(id/5)+.012)/7,sw:.984/5,sh:.976/7});
 }
 const stationB=(x,y,z,w,h,d,c,m=0)=>box(V(x,y,z),w,h,d,c,0,0,m);
 function stBeam(a,b,w,c,m=0){
@@ -383,12 +383,12 @@ function stationSchedule(now=time){
   let state=phase<arr?'入線中':phase<arr+dwell?'停車中':'発車中';
   let previous=trainState[i];
   trainState[i]={i,id,x:stationTracks[i],z:st.head-off,previousZ:previous?.z??st.head-off,state,remain:Math.ceil(phase<arr?arr-phase:phase<arr+dwell?arr+dwell-phase:period-phase),express,phase};
-  if(inStation(player.x,player.z)&&phase>=arr&&phase<arr+dwell&&abs(player.x-stationTracks[i])<8&&player.z<tFrontLimit(trainState[i])&&player.z>trainState[i].z-(fleet[id].len+.43)*fleet[id].cars-4)seenTrains.add(id)
+  if(stationFloor!==-1&&inStation(player.x,player.z)&&phase>=arr&&phase<arr+dwell&&abs(player.x-stationTracks[i])<8&&player.z<tFrontLimit(trainState[i])&&player.z>trainState[i].z-(fleet[id].len+.43)*fleet[id].cars-4)seenTrains.add(id)
  }
 }
 function tFrontLimit(t){return t.z+4}
 function trainTarget(){
- if(!inStation(player.x,player.z))return null;
+ if(stationFloor!==1||grandStair||!inStation(player.x,player.z))return null;
  let best=null,dist=3.25;
  for(let t of trainState){
   if(t.z<-148)continue;
@@ -498,7 +498,8 @@ function stationMap(mg,cx,cy,f){
  for(let t of trainState){if(t.z<-148)continue;mg.fillStyle=fleet[t.id].rare?'#f6a0ed':t.express?'#eebf75':'#70e4d8';mg.fillRect(cx+(t.x-1.1)*f,cy+(t.z-39)*f,2.2*f,39*f)}
 }
 function refreshStationBoard(){
- let btn=$('stationBoard');btn.hidden=!inStation(player.x,player.z);$('stationTicket').hidden=btn.hidden;$('stationTicket').textContent=stationTicket?'入場券 ✓':'入場券 未発行';if(time>stationPromptUntil)$('stationPrompt').hidden=true;
+ let btn=$('stationBoard');btn.hidden=!inStation(player.x,player.z);$('stationMapOpen').hidden=btn.hidden;$('stationTicket').hidden=btn.hidden;$('stationTicket').textContent=stationTicket?'入場券 ✓':'入場券 未発行';if(time>stationPromptUntil)$('stationPrompt').hidden=true;
+ if($('stationMapDialog').open)fullStationMap();
  if(!$('stationDialog').open)return;
  const body=$('trainRows');body.replaceChildren(...trainState.map(t=>{
   let d=fleet[t.id],row=document.createElement('div');row.className='train-row';let color='#'+d.accent.toString(16).padStart(6,'0');

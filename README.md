@@ -79,3 +79,12 @@
 - 車両接触時の非グロテスクな転倒演出は、線路上のみ発生。乗車機能なし。実際の鉄道施設では線路に立ち入らないこと。
 - RUNの最大走行速度を4.25m/sから7.0m/sに変更、走行周期も調整。
 - キャッシュ回避URL：https://garashia.github.io/rain-drift/v10.html
+
+## v11.0 — 立体ターミナル・階別構内図
+- 駅の構造を確認した資料：[JR東日本 新宿駅構内図](https://www.jreast.co.jp/estation/stations/866.html)（B1F・1F・2F・立体図、複数の路線別ホーム）、[JR東日本 渋谷駅構内図](https://www.jreast.co.jp/estation/stations/808.html)（1F–3F）、[東京メトロ 渋谷駅構内図](https://www.tokyometro.jp/station/shibuya/yardmap/index_print.html)（地下の出入口案内）。現実の地図・図版・座標・路線は転載せず、立体動線の参考にした。
+- OSS参考：[maplibre-gl-indoorequal](https://github.com/indoorequal/maplibre-gl-indoorequal) の階層セレクター・GeoJSON表示の考え方、[OSM Indoor Simple Indoor Tagging](https://wiki.openstreetmap.org/wiki/Indoor%3D) の階・部屋・通路・階段・ホームの区分。外部コード・タイル・画像は使用せず、独自のレベル・矩形面・区画・POIデータから地図を生成。
+- B1F：東西地下通路、中央広場、地下商店街、雨音ギャラリー、夜光ラウンジ。改札外にある東西の昇降機から上下移動。地下は地上と異なる高さ(-4.2m)で別描画バッチを使用。
+- 1F：既存の南口・券売機・改札、6線7ホーム、階段限定の線路アクセス、20形式の列車を維持。改札内に2Fへ歩いて上がる連絡階段（32段）と東昇降機を追加。
+- 2F：高さ6.4mの展望コンコース、東西回廊、展望ブリッジ、北連絡ブリッジ。立体的に線路を横断できる。改札内からのみアクセス。昇降機は短い暗転で階を切り替える（かごの上下移動アニメーションは省略）。ホーム階以外には列車との接触判定なし。
+- 構内図ボタン：B1F・1F・2F切替、現在地矢印、改札・券売機・階段・昇降機・施設、1Fは列車位置を描画。ミニマップも現在の階に合わせる。迷路型の表示領域は実際の歩行可能判定・メッシュの共通データを投影。経路探索までは未実装。
+- キャッシュ回避URL：https://garashia.github.io/rain-drift/v11.html

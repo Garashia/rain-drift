@@ -225,7 +225,7 @@ function buildCity(){
  // Road is bounded at the district edges; actual entrances and alleys remain free.
  buildDistricts();
  for(let s of [-1,1]){rectCollider(s*49,-9,1,104);rectCollider(s*37.5,-58,24,1);rectCollider(s*25.6,-102,1,88);}rectCollider(0,40,99,1);
- buildStation();
+ buildStation();buildStationExpansion();
  const streetPeople=[
  [V(-4.8,0,16),.5,0x546b78,'ノア / 通勤客',['「ここ、夜は静かだね。雨の記念灯まで歩くのが好きなんだ。」']],
  [V(4.75,0,-1),-.7,0x873e58,'カイ / 配達員',['「この街の路地は近道だらけ。裏通りは看板が少ないから、迷わないようにね。」']],
