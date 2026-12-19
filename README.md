@@ -42,3 +42,11 @@
   - jstrait, [City Tour](https://github.com/jstrait/city-tour)：[world_generator.js](https://github.com/jstrait/city-tour/blob/master/src/generators/world_generator.js) の道路・区画・建築の分離、[zoned_block_generator.js](https://github.com/jstrait/city-tour/blob/master/src/generators/zoned_block_generator.js) の街区別密度。
   - photonlines, [Procedural City Generator](https://github.com/photonlines/Procedural-City-Generator)：[procedural.city.generator.js](https://github.com/photonlines/Procedural-City-Generator/blob/master/js/procedural.city.generator.js) の地面と建築用マップの分離。ライセンス明示未確認のためコードも素材も不使用。
 - キャッシュ回避URL：https://garashia.github.io/rain-drift/v5.html
+
+## v6.0 — 立体顔モデル・表情・アニメ照明
+- Unityちゃんの公式3Dモデル配布ページと Candy Rock Star 公開プロジェクトを調査。モデル本体はFBXで配布されるため、顔形状を生成するコードとしては扱えない。モデル、テクスチャ、アニメーション、シェーダーのコピーは一切行わない。
+- [CandyRockStar.fbx.meta](https://github.com/unity3d-jp/unitychan-crs/blob/master/Assets/UnityChan/CandyRockStar/CandyRockStar.fbx.meta) の目と口のメッシュ名、ブレンドシェイプ読み込み設定、[AutoBlink.cs](https://github.com/unity3d-jp/unitychan-crs/blob/master/Assets/UnityChan/Scripts/AutoBlink.cs) の目とまぶたの連動、[FaceUpdate.cs](https://github.com/unity3d-jp/unitychan-crs/blob/master/Assets/UnityChan/Scripts/FaceUpdate.cs) の表情レイヤー、[MTH_A.anim](https://github.com/unity3d-jp/unitychan-crs/blob/master/Assets/UnityChan/FaceAnimation/MTH_A.anim) の口形状のウェイトを確認。
+- [Unity Toon Shader](https://github.com/Unity-Technologies/com.unity.toonshader/blob/master/com.unity.toonshader/Runtime/Shaders/UnityToon.shader) と [UCTS_DoubleShadeWithFeather.cginc](https://github.com/Unity-Technologies/com.unity.toonshader/blob/master/com.unity.toonshader/Runtime/Shaders/BuiltIn/UCTS_DoubleShadeWithFeather.cginc) の、法線・複数の陰影色・陰影境界を調整する一般的な手法を参考にした。自作WebGL GLSLでは肌の3段階のソフトな色調、冷色のリムライト、専用眼球シェーダーを使用。
+- 丸顔の輪郭、立体の鼻・眼窩・頬を新規に調整。目・まぶた・眉・唇・口腔は別の曲面メッシュ。皮膚テクスチャに目や口は含めず、視線の微動・虹彩模様・キャッチライトは眼球シェーダーで生成。瞬きと発話風の口形状は同一頂点構成の3ターゲットを連続補間する。口動作は音声に同期するリップシンクではない。
+- 正面・斜めの顔アップ、瞬き、発話風の口動作、通常視点用の低密度モデルを確認。
+- キャッシュ回避URL：https://garashia.github.io/rain-drift/v6.html

@@ -281,15 +281,35 @@ void main(){
    }
  }
  if(mode>1.5&&mode<2.05){emit=smoothstep(.24,.72,max(c.r,max(c.g,c.b)));c*=.94+emit*.18;}
- if(mode>2.05&&mode<2.5){
-  // Artist-directed interpolated normal, encoded per vertex. No derivative
-  // bands across cheeks or nose; no emissive bloom on the skin.
-  vec3 n=normalize(tint*2.-1.);
-  vec3 albedo=texture(atlas,uv).rgb;
-  float nd=dot(n,normalize(vec3(-.35,.62,-.55)));
-  float key=.72+.11*smoothstep(-.52,.6,nd);
-  float edge=pow(1.-max(0.,dot(v,n)),3.)*.06;
-  c=albedo*key+vec3(.031,.045,.069)*max(0.,dot(n,vec3(.84,.22,.1)))+vec3(.10,.15,.21)*edge;
+ if(mode>2.05&&mode<2.16){
+  // Independent three-tone anime skin lighting with soft thresholds.
+  vec3 n=normalize(tint*2.-1.),base=texture(atlas,uv).rgb;
+  float nd=dot(n,normalize(vec3(-.32,.62,-.64)));
+  float s1=smoothstep(-.25,.13,nd),s2=smoothstep(.19,.62,nd);
+  vec3 shadow=base*vec3(.68,.57,.64),mid=base*vec3(.82,.72,.72),lit=base*vec3(.94,.89,.86);
+  c=mix(mix(shadow,mid,s1),lit,s2);
+  float rim=pow(1.-max(0.,dot(v,n)),3.)*.13;
+  c+=vec3(.13,.36,.43)*rim+vec3(.018,.035,.052)*max(0.,n.x);
+ }else if(mode>2.16&&mode<2.25){
+  // The curved sclera carries its own iris coordinates, no face decal.
+  vec2 e=vec2((uv.x-.5)*2.,(uv.y-.5)*2.);
+  e.x+=.026*sin(clock*.67);
+  vec2 q=(e-vec2(0.,.08))/vec2(.53,.79);
+  float radius=length(q),a=atan(q.y,q.x);
+  vec3 sclera=mix(vec3(.82,.77,.79),vec3(.98,.95,.94),(1.-smoothstep(-.44,.70,e.y)));
+  sclera*=.89+.11*(1.-abs(e.x));
+  float rays=.5+.5*sin(a*35.+sin(a*13.)*1.7+radius*23.);
+  vec3 iris=mix(vec3(.032,.15,.27),vec3(.14,.67,.77),smoothstep(.10,.82,radius)*(.64+.36*rays));
+  iris=mix(iris,vec3(.014,.055,.10),smoothstep(.85,1.0,radius));
+  iris=mix(vec3(.012,.025,.055),iris,smoothstep(.29,.36,radius));
+  iris*=.64+.36*(1.-smoothstep(-.25,.66,q.y));
+  c=mix(iris,sclera,smoothstep(.97,1.02,radius));
+  float catchlight=1.-smoothstep(.13,.20,length((q-vec2(-.22,.37))*vec2(.9,1.4)));
+  float bounce=1.-smoothstep(.038,.075,length(q-vec2(.32,-.50)));
+  c=mix(c,vec3(1.,.99,.94),catchlight*(1.-smoothstep(.95,1.0,radius)));
+  c+=vec3(.46,.82,.91)*bounce*.65;
+ }else if(mode>2.25&&mode<2.5){
+  c=tint*.86+fogTint*.015;
  }
  if(mode>=0.&&mode<.5&&max(c.r,max(c.g,c.b))<.9){
   vec2 grainUV=vec2(wp.x+wp.z,wp.y+wp.z*.2);
@@ -364,7 +384,18 @@ void main(){
   float w=1.-smoothstep(.0,.037,abs(dist-impactRing.z));
   q+=dv/max(.05,dist)*impactRing.w*w*w;
  }
- vec3 c=texture(src,q).rgb+texture(bloom,q).rgb*.80;
+ // Small edge-directed resolve: preserves flat skin and materials while
+ // smoothing the thin geometry of lashes, hair strands and neon signage.
+ vec2 px=1./vec2(textureSize(src,0));
+ vec3 center=texture(src,q).rgb;
+ vec3 l=texture(src,q-vec2(px.x,0.)).rgb,r=texture(src,q+vec2(px.x,0.)).rgb;
+ vec3 u=texture(src,q+vec2(0.,px.y)).rgb,d=texture(src,q-vec2(0.,px.y)).rgb;
+ vec3 lum=vec3(.299,.587,.114);
+ float dx=dot(r-l,lum),dy=dot(u-d,lum);
+ float edge=length(vec2(dx,dy));
+ vec2 direction=normalize(vec2(-dy,dx)+vec2(.00001))*px;
+ vec3 along=(texture(src,q-direction*.54).rgb+texture(src,q+direction*.54).rgb)*.5;
+ vec3 c=mix(center,along,smoothstep(.035,.24,edge)*.75)+texture(bloom,q).rgb*.80;
  c*=1.076-.56*dot(uv-.5,uv-.5);
  c=pow(max(vec3(0.),c),vec3(1.06,1.035,1.015));
  c=mix(c,vec3(dot(c,vec3(.26,.66,.08))),.104);
