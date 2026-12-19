@@ -60,11 +60,11 @@ void main(){
 const world=program(common+`
 layout(location=0) in vec3 pos;layout(location=1) in vec3 color;layout(location=2) in vec2 st;layout(location=3) in vec2 info;
 out vec2 uv;out vec3 tint;out vec3 wp;out float depth;out float live;flat out float mode;
-uniform float sectors[8];
+uniform float sectors[8];uniform vec3 trainOffset;
 void main(){
  mode=info.x;live=info.y<0.?1.:sectors[int(clamp(info.y,0.,7.))];
- wp=pos;tint=color;uv=st;
- vec3 d=vec3(pos.x,pos.y*mirror,pos.z)-eye;
+ wp=pos+trainOffset;tint=color;uv=st;
+ vec3 d=vec3(wp.x,wp.y*mirror,wp.z)-eye;
  depth=dot(d,L);
  gl_Position=vec4(vec2(dot(d,R),dot(d,U))*scale,1.0018*depth-.51,depth);
 }`,common+`
@@ -212,6 +212,7 @@ vec3 brdf(vec3 baseColor,vec3 n,vec3 v,float rough,float metal){
  if(wp.x>27.)lp=vec3(38.,4.8,-10.);
  vec3 dl=lp-wp;float att=1./(1.+dot(dl,dl)*(abs(wp.x)>27.?.055:.19));
  vec3 lc=wp.x<0.?vec3(1.,.28,.13):vec3(.10,.66,.95);
+ if(wp.z<-58.){lp=vec3(7.*floor(wp.x/7.+.5),5.0,7.45*floor(wp.z/7.45+.5));dl=lp-wp;att=1./(1.+dot(dl,dl)*.06);lc=vec3(.30,.78,.95);}
  vec3 l=normalize(dl);vec3 h=normalize(l+v);
  float gloss=pow(max(0.,dot(n,h)),mix(90.,4.,rough))*att;
  return baseColor*(.48+.38*nl)*(1.-metal*.63)+spec*nl*.54+env*fres*(.45+.55*metal)+lc*(baseColor*.64*max(0.,dot(n,l))*att+gloss*F0*.9);
@@ -539,7 +540,7 @@ function scenePass(obj,side){
  bind(world,2,turbulentTexture,'turbulence');gl.uniform1f(loc(world,'clock'),time);
  gl.uniform2f(loc(world,'res'),base.w,base.h);gl.uniform1fv(loc(world,'sectors[0]'),power);
  if(side>0)pavement.draw();
- fixed.draw();buildings.draw();movable.draw();
+ gl.uniform3f(loc(world,"trainOffset"),0,0,0);fixed.draw();buildings.draw();movable.draw();drawStationTrains();
  drawAvatar(side);view(world,side);bind(world,0,atlasTexture,"atlas");bind(world,1,side>0?wet.t:atlasTexture,"reflection");bind(world,2,turbulentTexture,"turbulence");
  gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gas.draw();
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);sparkles.draw();

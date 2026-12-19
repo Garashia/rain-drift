@@ -56,6 +56,7 @@ function makeAtlas(){
  const ads=[['宵','Y O I  /  RADIO','#fc86b5'],['電脳通信','SYNTH / CONNECT','#7ae8ee'],['雨の記録','LAST RAIN','#f8bd70'],['高架鉄道','NIGHT TRANSIT','#acf9f1'],['OPEN','入店できます','#92f3af']];
  for(let j=0;j<5;j++)tile(11+j,()=>{let [a,b,c]=ads[j];fill(0,0,512,512,'#18202a');g.shadowColor=c;g.shadowBlur=21;label(a,215,a.length===1?220:115,c);label(b,390,38,c);g.shadowBlur=0;fill(10,14,492,2,c);fill(10,494,492,2,c)});
  for(let i=0;i<3;i++)tile(16+i,()=>paintFace(g,i));
+ tile(19,()=>{fill(0,0,512,512,'#132b3c');fill(8,8,496,496,'#b6f4ff');fill(13,13,486,486,'#182b3c');g.shadowColor='#64ddec';g.shadowBlur=4;label('雨街中央駅',194,84,'#b9fcff');label('RAIN CENTRAL',308,48,'#b9fcff');label('RAIL TERMINAL',407,28,'#f4ce92');g.shadowBlur=0;});
  upload(c);
  document.body.dataset.faceArt="ready"; // hand-painted albedo, no portrait overlay
 }
@@ -165,7 +166,7 @@ function buildShop(spec,i){
  piece(5.4,1.1,-2.4,.5,.75,.18,0x344a51);piece(5.4,1.34,-2.28,.39,.32,.03,color);
 }
 function buildCity(){
- makeAtlas();batch=pavement;zone=-1;panel(V(),V(150),V(0,0,-150),night,3);pavement.send();batch=fixed;
+ makeAtlas();batch=pavement;zone=-1;panel(V(),V(230),V(0,0,-230),night,3);pavement.send();batch=fixed;
  for(let s of [-1,1]){
   box(V(s*6.8,.075,-9),2.25,.15,100,0x5f6a70,0,0,-5);
   for(let z=-57;z<40;z+=2.5){
@@ -219,11 +220,12 @@ function buildCity(){
   const z=30-q*11;for(let j=0;j<18;j++){const x=-7.5+j*.875;line3(V(x,6.1+.038*x*x,z),V(x+.875,6.1+.038*(x+.875)**2,z),.025,0x13222b)}
  }
  // Distant towers and pedestrian bridge, with no collision at head height.
- for(let x=-54;x<=54;x+=12)for(let z of [-67,50]){let h=rnd(22,58);box(V(x,h/2,z),10,h,10,0x253844);panel(V(x,h/2,z+(z<0?5.06:-5.06)),V(4.9),V(0,h*.49),0xffffff,-6,0)}
+ for(let x=-54;x<=54;x+=12)for(let z of [-67,50]){if(z===-67&&abs(x)<33)continue;let h=rnd(22,58);box(V(x,h/2,z),10,h,10,0x253844);panel(V(x,h/2,z+(z<0?5.06:-5.06)),V(4.9),V(0,h*.49),0xffffff,-6,0)}
  box(V(0,10.1,-19),45,.74,4.2,0x233743);box(V(0,10.6,-17.1),45,.22,.29,teal);box(V(0,10.6,-20.9),45,.22,.29,steel);
  // Road is bounded at the district edges; actual entrances and alleys remain free.
  buildDistricts();
- for(let s of [-1,1])rectCollider(s*49,-9,1,104);rectCollider(0,-58,99,1);rectCollider(0,40,99,1);
+ for(let s of [-1,1]){rectCollider(s*49,-9,1,104);rectCollider(s*37.5,-58,24,1);rectCollider(s*25.6,-102,1,88);}rectCollider(0,40,99,1);
+ buildStation();
  const streetPeople=[
  [V(-4.8,0,16),.5,0x546b78,'ノア / 通勤客',['「ここ、夜は静かだね。雨の記念灯まで歩くのが好きなんだ。」']],
  [V(4.75,0,-1),-.7,0x873e58,'カイ / 配達員',['「この街の路地は近道だらけ。裏通りは看板が少ないから、迷わないようにね。」']],

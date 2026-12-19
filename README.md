@@ -58,3 +58,10 @@
 - 自作のWebGL2 GPUスキニング、骨格テクスチャによる155ボーン変換、既存の脚IKからモデルへのリターゲット、腕振り、前傾、頭部追従、瞬き・発話風のモーフ、夜景シェーダーと濡れた路面の反射パスを統合。
 - モデル読込に失敗した場合は明示の上で前版の自作モデルを表示。スマホ相当390×844と正面・斜め・通常視点・走行をテスト。モデルの衣装・配色はVitaのもの。歩行・走行アニメーションはモーションキャプチャではなく自作手続き型。
 - キャッシュ回避URL：https://garashia.github.io/rain-drift/v7.html
+
+## v8.0 — 雨街中央駅・17形式
+- 北側に曲面の大屋根（約52m幅・90m長）、6線・7本の歩行可能なホーム、コンコース、時計、案内板を追加。街からロードなしで入場可能。操作説明の「中央駅へ移動」からも散歩できる。
+- 普通列車3形式、特急14形式、計17形式。形状・窓・車高・配色・灯火を変えたオリジナル3両編成。4線は普通、2線は特急。異なる時刻に入線・停車・折り返しを繰り返す。駅内の「発着案内」で各線の車両・状態・形式一覧を確認できる。線路への進入不可。乗車・運転は未実装。
+- マンチェスター・ピカデリーの大規模な列車庫とヴィクトリア駅の弧状屋根を設計の参考にし、駅舎・車両とも自作。実在の駅・車両の再現ではない。参考：[Manchester Piccadilly Station](https://www.networkrail.co.uk/communities/passengers/our-stations/manchester-piccadilly/)、[Manchester Victoria Station](https://www.networkrail.co.uk/communities/passengers/our-stations/manchester-victoria/)。
+- 車両モデルはGPUに一度転送し、移動位置だけをシェーダーのuniformで更新。既存の夜景・路面反射・Vitaモデルを維持。
+- キャッシュ回避URL：https://garashia.github.io/rain-drift/v8.html
