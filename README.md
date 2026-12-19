@@ -33,3 +33,12 @@
 - 参考：Junya Motomura (2015), GuiltyGearXrd’s Art Style : The X Factor Between 2D and 3D, https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf （意図的な法線調整）
 - 参考：https://www.animeoutline.com/how-to-draw-anime-characters-tutorial/ （アニメ表現ごとの顔比率と表情）
 - 新規URL：https://garashia.github.io/rain-drift/v4.html
+
+## v5.0 — 丸顔・都市街区
+- 前版の生成画像を貼る方式を廃止し、開眼・瞬き・会話をコードで描画するアニメ調のアルベドと立体の丸顔メッシュに統一。頬・顎の幅、下顔面の長さ、前髪の干渉、衣装の配色を調整。
+- 雨路通りの十字路から西の宵灯市場、東の水脈広場に徒歩で移動できる。暖色の低層建物、屋台と行灯、寒色の段状高層棟と光環、道案内、街区別窓パターン・照明・地図、調査対象と住民を追加。旧店舗へのシームレス入退店も維持。
+- 調査した公開ソース（考え方のみ参照し、自作の地形・レイアウト・モデル・シェーダーを実装）：
+  - Greggman, [cyber-web-city](https://github.com/greggman/cyber-web-city)：[layout.ts](https://github.com/greggman/cyber-web-city/blob/main/src/city/layout.ts) の街区区分、[details.ts](https://github.com/greggman/cyber-web-city/blob/main/src/city/details.ts) の独立した都市細部、[signs.ts](https://github.com/greggman/cyber-web-city/blob/main/src/city/signs.ts) の看板のパレットと配置。
+  - jstrait, [City Tour](https://github.com/jstrait/city-tour)：[world_generator.js](https://github.com/jstrait/city-tour/blob/master/src/generators/world_generator.js) の道路・区画・建築の分離、[zoned_block_generator.js](https://github.com/jstrait/city-tour/blob/master/src/generators/zoned_block_generator.js) の街区別密度。
+  - photonlines, [Procedural City Generator](https://github.com/photonlines/Procedural-City-Generator)：[procedural.city.generator.js](https://github.com/photonlines/Procedural-City-Generator/blob/master/js/procedural.city.generator.js) の地面と建築用マップの分離。ライセンス明示未確認のためコードも素材も不使用。
+- キャッシュ回避URL：https://garashia.github.io/rain-drift/v5.html

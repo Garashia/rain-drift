@@ -82,7 +82,8 @@ float rayFurniture(vec3 ro,vec3 rd,vec3 lo,vec3 hi){
 }
 vec3 roomLighting(vec3 v,vec3 n,out float lightMask){
  vec3 T=normalize(cross(vec3(0.,1.,0.),n));
- vec2 grid=vec2(dot(wp,T)/2.1,-wp.y/3.25);
+ float style=abs(wp.x)>28.? (wp.x<0.?1.:2.):0.;
+ vec2 grid=vec2(dot(wp,T)/mix(2.1,style<1.5?1.25:2.85,step(.5,style)),-wp.y/mix(3.25,style<1.5?2.7:3.5,step(.5,style)));
  vec2 g=fract(grid);vec2 cell=floor(grid);
  float seed=hash(cell+floor(dot(wp,n)*1.3)*13.7);
  float frameX=smoothstep(.055,.095,g.x)*smoothstep(.055,.095,1.-g.x);
@@ -207,7 +208,9 @@ vec3 brdf(vec3 baseColor,vec3 n,vec3 v,float rough,float metal){
  // Illuminated shop signs: diffuse and specular light spill in the nearby street.
  float shopZ=12.-20.*clamp(floor((12.-wp.z)/20.+.5),0.,2.);
  vec3 lp=vec3(sign(wp.x)*6.8,3.55,shopZ);
- vec3 dl=lp-wp;float att=1./(1.+dot(dl,dl)*.19);
+ if(wp.x<-27.)lp=vec3(-40.,3.2,4.*floor(wp.z/4.+.5));
+ if(wp.x>27.)lp=vec3(38.,4.8,-10.);
+ vec3 dl=lp-wp;float att=1./(1.+dot(dl,dl)*(abs(wp.x)>27.?.055:.19));
  vec3 lc=wp.x<0.?vec3(1.,.28,.13):vec3(.10,.66,.95);
  vec3 l=normalize(dl);vec3 h=normalize(l+v);
  float gloss=pow(max(0.,dot(n,h)),mix(90.,4.,rough))*att;

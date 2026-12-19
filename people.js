@@ -6,14 +6,14 @@ function tube(a,b,r1,r2,c,n=9,flatness=1){
  const u=norm(sub(b,a)),x=norm(cross3(u,abs(u[1])>.9?V(0,0,1):up)),z=norm(cross3(u,x));
  const at=(p,r,j)=>add(p,add(mul(x,r*cos(j*TAU/n)),mul(z,r*flatness*sin(j*TAU/n))));
  for(let i=0;i<n;i++){
-  const col=material(c,.77+.27*cos((i+.5)*TAU/n-.65));
-  quad(at(a,r1,i),at(a,r1,i+1),at(b,r2,i+1),at(b,r2,i),col);
+  const pts=[at(a,r1,i),at(a,r1,i+1),at(b,r2,i+1),at(b,r2,i)],cols=[i,i+1,i+1,i].map(k=>material(c,.82+.20*cos(k*TAU/n-.65)));
+  for(let k of [0,1,2,0,2,3])batch.data.push(...pts[k],...cols[k],0,0,0,zone);
   quad(a,at(a,r1,i),at(a,r1,i+1),a,material(c,.64));quad(b,at(b,r2,i+1),at(b,r2,i),b,material(c,1.04))
  }
 }
 function ellipsoid(at,center,rx,ry,rz,c,n=12,m=7){
  const p=(i,j)=>{let a=i*TAU/n,b=-PI/2+j*PI/m;return at(center[0]+rx*cos(b)*cos(a),center[1]+ry*sin(b),center[2]+rz*cos(b)*sin(a))};
- for(let j=0;j<m;j++)for(let i=0;i<n;i++)quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),material(c,.78+.19*cos(i*TAU/n+.9)+.14*j/m))
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){let pts=[p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],cols=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([k,l])=>material(c,.78+.18*cos(k*TAU/n+.9)*sin(l*PI/m)+.14*l/m));for(let k of [0,1,2,0,2,3])batch.data.push(...pts[k],...cols[k],0,0,0,zone)}
 }
 function human(p,yaw,phase,walk,coat,hair,isHero=false){
  const bob=.018*walk*cos(phase*2),a=(x,y,z)=>add(p,rotate(V(x,y+bob,z),yaw)),skin=isHero?0xd3af97:0xbb9b80;

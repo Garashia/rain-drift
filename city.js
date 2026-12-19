@@ -57,8 +57,7 @@ function makeAtlas(){
  for(let j=0;j<5;j++)tile(11+j,()=>{let [a,b,c]=ads[j];fill(0,0,512,512,'#18202a');g.shadowColor=c;g.shadowBlur=21;label(a,215,a.length===1?220:115,c);label(b,390,38,c);g.shadowBlur=0;fill(10,14,492,2,c);fill(10,494,492,2,c)});
  for(let i=0;i<3;i++)tile(16+i,()=>paintFace(g,i));
  upload(c);
- const faceArt=new Image();faceArt.onload=()=>{try{for(let i=0;i<3;i++)tile(16+i,()=>paintIllustratedFace(g,faceArt,i));upload(c);document.body.dataset.faceArt="ready";}catch{document.body.dataset.faceArt="fallback";}};
- faceArt.onerror=()=>{document.body.dataset.faceArt="fallback"};if(typeof FACE_ART==="string")faceArt.src=FACE_ART;else document.body.dataset.faceArt="fallback";
+ document.body.dataset.faceArt="ready"; // hand-painted albedo, no portrait overlay
 }
 function sign(at,a,x,y,z,w,h,t,c=0xffffff){
  box(at(x,y,z-.055),w+.13,h+.12,.12,0x111e2b,a);panel(at(x,y,z+.018),rotate(V(w*.5),a),V(0,h*.5),c,2,t)
@@ -183,7 +182,7 @@ function buildCity(){
  shopSpecs.forEach(buildShop);
  // Back lanes on each side with passages between the individual buildings.
  for(let s of [-1,1]){
-  for(let z=-47;z<=32;z+=16){let h=rnd(18,47);solid(s*23,h/2,z,8,h,13,0x273440);panel(V(s*18.94,h/2,z),V(0,0,6.35),V(0,h*.49),0xffffff,-6,0);
+  for(let z=-47;z<=32;z+=16){if(z===1)continue;let h=rnd(18,47);solid(s*23,h/2,z,8,h,13,0x273440);panel(V(s*18.94,h/2,z),V(0,0,6.35),V(0,h*.49),0xffffff,-6,0);
    for(let j=0;j<4;j++)box(V(s*18.72,4+j*3,z),.51,.13,12.4,0x49545a)
   }
   for(let z of [2,-18,-38,23]){box(V(s*11,.038,z),7.6,.075,2.8,0x505960,0,0,-5);for(let j=0;j<2;j++)solid(s*(9+j*4),.48,z+2.1,1.4,.96,.82,0x4d4541)}
@@ -223,7 +222,8 @@ function buildCity(){
  for(let x=-54;x<=54;x+=12)for(let z of [-67,50]){let h=rnd(22,58);box(V(x,h/2,z),10,h,10,0x253844);panel(V(x,h/2,z+(z<0?5.06:-5.06)),V(4.9),V(0,h*.49),0xffffff,-6,0)}
  box(V(0,10.1,-19),45,.74,4.2,0x233743);box(V(0,10.6,-17.1),45,.22,.29,teal);box(V(0,10.6,-20.9),45,.22,.29,steel);
  // Road is bounded at the district edges; actual entrances and alleys remain free.
- for(let s of [-1,1])rectCollider(s*27,-9,1,104);rectCollider(0,-58,55,1);rectCollider(0,40,55,1);
+ buildDistricts();
+ for(let s of [-1,1])rectCollider(s*49,-9,1,104);rectCollider(0,-58,99,1);rectCollider(0,40,99,1);
  const streetPeople=[
  [V(-4.8,0,16),.5,0x546b78,'ノア / 通勤客',['「ここ、夜は静かだね。雨の記念灯まで歩くのが好きなんだ。」']],
  [V(4.75,0,-1),-.7,0x873e58,'カイ / 配達員',['「この街の路地は近道だらけ。裏通りは看板が少ないから、迷わないようにね。」']],

@@ -14,6 +14,8 @@ function blocked(x,z,r=.26,height=1.35){
 }
 function groundAt(x,z){
  for(let s of shops){let p=rotate(sub(V(x,0,z),s.at(0,0,0)),-s.a);if(abs(p[0])<6.43&&p[2]<-.06&&p[2]>-8.45)return .09;}
+ if(x>30&&x<46&&z>-19.5&&z<-.5)return .09;
+ if(abs(x)>8.5&&abs(z-1)<3.55)return .05;
  if(abs(x)>5.68&&abs(x)<7.92&&z>-59&&z<41)return .15;
  if(abs(x)<7.5&&z>-55&&z<-45)return .10;
  return 0;
@@ -27,7 +29,7 @@ function nearObject(){
 }
 function getArea(){
  for(let s of shops){const p=rotate(sub(V(player.x,0,player.z),s.at(0,0,0)),-s.a);if(abs(p[0])<6.45&&p[2]<-.12&&p[2]>-8.45)return s.name}
- return player.z<-42?'雨の記念広場':abs(player.x)>16.3?'裏通り':'雨路通り'
+ return player.x<-28?'宵灯市場':player.x>28?'水脈広場':player.z<-42?'雨の記念広場':abs(player.x)>16.3?'裏通り':'雨路通り'
 }
 function clear(){keys.clear();stickX=stickY=0;moveId=null;dragId=null;$('nub').style.transform=''}
 function openTalk(){
@@ -64,7 +66,7 @@ window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener(
 const map=$('map'),mg=map.getContext('2d');
 function minimap(){
  const f=2.0,cx=85-player.x*f,cy=85-player.z*f;mg.clearRect(0,0,170,170);mg.fillStyle='#0a151fdd';mg.fillRect(0,0,170,170);
- mg.fillStyle='#233744';mg.fillRect(cx-11,cy-116,22,196);for(let s of shops){mg.fillStyle='#52616a';mg.fillRect(cx+(s.side<0?s.x-8.5:s.x)*f,cy+(s.z-6.45)*f,17,25.8);mg.fillStyle='#'+s.color.toString(16).padStart(6,'0');mg.fillRect(cx+s.x*f-2,cy+s.z*f-4,4,8)}
+ mg.fillStyle='#233744';mg.fillRect(cx-11,cy-116,22,196);mg.fillRect(cx-96,cy-5,192,14);for(let l of districtLots){mg.fillStyle=l.x<0?'#69574e':'#405e70';mg.fillRect(cx+(l.x-l.w/2)*f,cy+(l.z-l.d/2)*f,l.w*f,l.d*f)}for(let s of shops){mg.fillStyle='#52616a';mg.fillRect(cx+(s.side<0?s.x-8.5:s.x)*f,cy+(s.z-6.45)*f,17,25.8);mg.fillStyle='#'+s.color.toString(16).padStart(6,'0');mg.fillRect(cx+s.x*f-2,cy+s.z*f-4,4,8)}
  mg.fillStyle='#93b7b8';for(let o of landmarks){mg.beginPath();mg.arc(cx+o.p[0]*f,cy+o.p[2]*f,notes[o.id]?1.8:2.7,0,TAU);mg.fill()}
  mg.save();mg.translate(85,85);mg.rotate(player.angle);mg.fillStyle='#9afff3';mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(0,2);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();mg.fillStyle='#c5dcdf';mg.font='10px sans-serif';mg.fillText('N',8,13)
 }

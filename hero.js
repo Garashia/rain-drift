@@ -4,11 +4,11 @@
 function paintFace(g,blink){
  const C=(x,y,r,col)=>{let gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(255,130,126,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)};
  const path=(ops,fill,stroke,w=1)=>{g.beginPath();for(const [op,...a] of ops)g[op](...a);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}};
- let skin=g.createLinearGradient(40,0,490,490);skin.addColorStop(0,'#e7b09a');skin.addColorStop(.42,'#ffe0c7');skin.addColorStop(.72,'#f4bdac');skin.addColorStop(1,'#c78685');g.fillStyle=skin;g.fillRect(0,0,512,512);
- C(125,304,115,'rgba(209,101,112,.32)');C(390,303,112,'rgba(224,119,123,.37)');C(261,230,95,'rgba(255,246,226,.48)');C(77,374,117,'rgba(148,71,92,.24)');C(436,367,123,'rgba(150,74,99,.28)');C(260,459,75,'rgba(167,88,103,.15)');
+ let skin=g.createLinearGradient(40,0,490,490);skin.addColorStop(0,'#f2c3ad');skin.addColorStop(.42,'#ffdfca');skin.addColorStop(.72,'#f7cbb7');skin.addColorStop(1,'#e5ad9f');g.fillStyle=skin;g.fillRect(0,0,512,512);
+ C(125,304,115,'rgba(209,101,112,.32)');C(390,303,112,'rgba(224,119,123,.37)');C(261,230,95,'rgba(255,246,226,.48)');C(77,374,117,'rgba(148,71,92,.10)');C(436,367,123,'rgba(150,74,99,.12)');C(260,459,75,'rgba(167,88,103,.15)');
  // Fine shadow at the brow and eyelids; deliberately asymmetrical blue irises.
  for(let side of [-1,1]){
-  g.save();g.translate(256+side*91,228);g.scale(side*.95,1.12);
+  g.save();g.translate(256+side*98,228);g.scale(side*.96,1.14);
   const almond=[['moveTo',-67,8],['bezierCurveTo',-41,-18,10,-36,64,-8],['bezierCurveTo',38,27,-29,24,-67,8],['closePath']];
   path([['moveTo',-66,0],['bezierCurveTo',-22,-46,35,-41,66,-10],['bezierCurveTo',37,-18,-22,-23,-66,0]],'#be8691');
   if(blink===1){
@@ -31,7 +31,7 @@ function paintFace(g,blink){
   g.restore();
  }
  // Sculpted nose is on the mesh; tiny diffuse hints define bridge and nostrils.
- C(256,293,36,'rgba(255,244,228,.65)');
+ C(256,293,38,'rgba(255,244,228,.72)');C(233,312,23,'rgba(176,103,101,.19)');C(280,312,23,'rgba(176,103,101,.17)');
  path([['moveTo',252,275],['quadraticCurveTo',247,293,251,307]],null,'#cf93923f',3);
  path([['moveTo',240,318],['quadraticCurveTo',246,324,251,320]],null,'#bd7b79',2.8);
  path([['moveTo',260,320],['quadraticCurveTo',266,324,272,317]],null,'#af7274',2.7);
@@ -47,23 +47,6 @@ function paintFace(g,blink){
  path([['moveTo',444,245],['lineTo',432,266],['lineTo',446,284],['lineTo',440,315]],null,'#6a9ca7',2.6);
 }
 
-// An original generated illustration is used as the facial albedo rather than
-// a floating portrait. Its features follow the sculpted head and head rig.
-function paintIllustratedFace(g,img,blink){
- g.drawImage(img,0,0,512,512);
- if(blink===1){
-  for(let side of [-1,1]){
-   g.save();g.translate(256+side*113,202);g.scale(side,1);
-   // Replace the visible eye aperture with lid colour, preserving brow & cheek shading.
-   g.save();g.filter='blur(5px)';let grad=g.createLinearGradient(0,-35,0,37);grad.addColorStop(0,'#d69c88');grad.addColorStop(.48,'#e7ad97');grad.addColorStop(1,'#ecb6a1');
-   g.fillStyle=grad;g.beginPath();g.ellipse(0,2,86,42,0,0,TAU);g.fill();g.restore();
-   g.fillStyle='#58313b';g.beginPath();g.moveTo(-81,4);g.bezierCurveTo(-39,18,28,15,78,-7);g.quadraticCurveTo(28,23,-81,4);g.fill();
-   g.strokeStyle='#412b37';g.lineWidth=2.3;g.lineCap='round';for(let i=0;i<7;i++){let x=22+i*8;g.beginPath();g.moveTo(x,13-i*2.5);g.quadraticCurveTo(x+9,12-i*2.5,x+12,4-i*2);g.stroke()}g.restore();
-  }
- }
- if(blink===2){g.save();g.globalAlpha=.28;g.strokeStyle='#9b655e';g.lineWidth=2.2;g.beginPath();g.moveTo(194,398);g.quadraticCurveTo(258,405,318,397);g.stroke();g.restore();}
-}
-
 // Arbitrary UV triangle: front projection of the painted face follows its
 // actual deformed skull geometry, including the projecting nose and jaw.
 function faceQuad(pts,uv,tile,normals){
@@ -74,17 +57,17 @@ function faceQuad(pts,uv,tile,normals){
 // deliberately designed continuous normal replaces triangle-derived lighting.
 function heroHead(A,blink,headYaw,headPitch,breath,hi=true){
  const ctr=V(0,1.658,0),h=(x,y,z)=>{let v=V(x,y-ctr[1],z),cp=cos(headPitch),sp=sin(headPitch);v=V(v[0],v[1]*cp-v[2]*sp,v[1]*sp+v[2]*cp);v=rotate(v,headYaw);return A(v[0],v[1]+ctr[1],v[2])};
- const control=[[1.462,.006,.025,-.014],[1.477,.034,.057,-.019],[1.495,.060,.078,-.013],[1.52,.080,.087,-.007],[1.55,.095,.095,-.002],[1.578,.102,.104,.001],[1.607,.114,.111,.005],[1.64,.121,.115,.007],[1.672,.124,.109,.008],[1.708,.124,.115,.009],[1.742,.120,.114,.013],[1.78,.105,.107,.016],[1.812,.075,.081,.018],[1.834,.004,.012,.018]];
+ const control=[[1.487,.004,.020,-.012],[1.492,.038,.051,-.011],[1.504,.068,.073,-.008],[1.520,.092,.090,-.004],[1.542,.111,.102,.001],[1.568,.124,.112,.005],[1.600,.132,.117,.008],[1.634,.133,.119,.009],[1.665,.131,.117,.010],[1.700,.128,.116,.012],[1.738,.119,.114,.015],[1.775,.102,.103,.017],[1.808,.070,.078,.018],[1.834,.004,.012,.018]];
  const rows=[],subdiv=hi?3:1;for(let j=0;j<control.length-1;j++)for(let q=0;q<subdiv;q++){let t=q/subdiv,c0=control[max(0,j-1)],c1=control[j],c2=control[j+1],c3=control[min(control.length-1,j+2)];rows.push(c1.map((v,k)=>k===0?v+(c2[k]-v)*t:.5*((2*v)+(-c0[k]+c2[k])*t+(2*c0[k]-5*v+4*c2[k]-c3[k])*t*t+(-c0[k]+3*v-3*c2[k]+c3[k])*t*t*t)))}rows.push(control.at(-1));
  const N=hi?64:32;
  function skull(i,j){let t=i*TAU/N,y=rows[j][0],x=rows[j][1]*sin(t),z=rows[j][3]-rows[j][2]*cos(t);
-   let front=max(0,cos(t));z-=(.029*Math.exp(-((x/.019)**2)-(((y-1.615)/.057)**2))+.015*Math.exp(-((x/.027)**2)-(((y-1.587)/.017)**2)))*front**8;
+   let front=max(0,cos(t));z-=(.018*Math.exp(-((x/.019)**2)-(((y-1.611)/.042)**2))+.009*Math.exp(-((x/.027)**2)-(((y-1.582)/.015)**2)))*front**8;
    z+=.007*Math.exp(-(((abs(x)-.05)/.032)**2)-(((y-1.653)/.025)**2))*front**6;
    z-=.008*Math.exp(-(((abs(x)-.074)/.037)**2)-(((y-1.60)/.036)**2))*front;
    z-=.008*Math.exp(-((x/.044)**2)-(((y-1.535)/.013)**2))*front**6;
    let n=norm(V(sin(t)*.78,clamp((y-1.64)*2.7,-.58,.58),-cos(t)));
    // Compress cheek-normal curvature on the front for deliberately clean facial shading.
-   let u=(x+.121)/.242,w=0.;const marks=[[1.825,0],[1.69,.29],[1.653,.394],[1.587,.657],[1.535,.795],[1.462,.99]];
+   let u=(x+.133)/.266,w=0.;const marks=[[1.835,0],[1.70,.25],[1.638,.445],[1.582,.62],[1.545,.745],[1.487,.995]];
    for(let k=0;k<marks.length-1;k++){let [ya,va]=marks[k],[yb,vb]=marks[k+1];if(y<=ya&&(y>=yb||k===marks.length-2)){let f=clamp((ya-y)/(ya-yb));w=va+(vb-va)*f;break;}}
    let sideAmt=clamp((.25-cos(t))/.36);if(sideAmt>0){u=mix([u,0,0],[sin(t)>0?.985:.015,0,0],sideAmt)[0];}
    return {p:h(x,y,z),uv:[u,w],n,t}
@@ -92,16 +75,16 @@ function heroHead(A,blink,headYaw,headPitch,breath,hi=true){
  for(let j=0;j<rows.length-1;j++)for(let i=0;i<N;i++){let s=[skull(i,j),skull(i+1,j),skull(i+1,j+1),skull(i,j+1)];
   faceQuad(s.map(c=>c.p),s.map(c=>c.uv),16+blink,s.map(c=>c.n));}
  for(let side of [-1,1]){
-  ellipsoid(h,V(side*.12,1.611,.016),.019,.040,.025,0xdca795,22,14);
-  ellipsoid(h,V(side*.132,1.613,.014),.005,.024,.014,0xa96570,16,12);
-  ellipsoid(h,V(side*.130,1.586,.004),.008,.010,.008,0x64bcca,16,10);
+  ellipsoid(h,V(side*.129,1.611,.016),.019,.040,.025,0xdca795,22,14);
+  ellipsoid(h,V(side*.143,1.613,.014),.005,.024,.014,0xa96570,16,12);
+  ellipsoid(h,V(side*.143,1.586,.004),.008,.010,.008,0x64bcca,16,10);
  }
  // Indigo cut: actual tapered, curved volumes, not hair cards.
  const hair=0x27283d;
  const capN=hi?52:28,capR=hi?12:7;
  for(let j=0;j<capR;j++)for(let k=0;k<capN;k++){
   let t=(k+.5)*TAU/capN;
-  const pt=(i,r)=>{let a=i*TAU/capN,f=clamp((cos(a)+.15)/.80);f=f*f*(3-2*f);let lim=2.29-(1.17-.10*sin(a*2))*f,b=r/capR*lim;return h(.143*sin(a)*sin(b),1.682+.174*cos(b),.025-.133*cos(a)*sin(b))};
+  const pt=(i,r)=>{let a=i*TAU/capN,f=clamp((cos(a)+.15)/.80);f=f*f*(3-2*f);let lim=2.29-(1.26-.12*sin(a*2))*f,b=r/capR*lim;return h(.156*sin(a)*sin(b),1.682+.178*cos(b),.025-.153*cos(a)*sin(b))};
   quad(pt(k,j),pt(k+1,j),pt(k+1,j+1),pt(k,j+1),material(hair,.7+.4*sin(t+.9)**2+.12*j/12));
  }
  // Each stylised lock is a smoothly tapered elliptical swept section.
@@ -131,6 +114,7 @@ function heroHead(A,blink,headYaw,headPitch,breath,hi=true){
  ];
  for(let [p0,p1,p2,p3,w,d,c] of locks){p3=add(p3,V(breath*.002,0,breath*.003));strand([p0,p1,p2,p3],w,d,c)}
  strand([V(.024,1.843,-.026),V(.006,1.828,-.151),V(-.052,1.765,-.169),V(-.102,1.705,-.118)],.006,.004,0x37a5c8);
+ strand([V(.027,1.839,-.058),V(-.012,1.796,-.161),V(-.092,1.733,-.174),V(-.126,1.672,-.115)],.034,.018,0x343057);
  strand([V(.060,1.839,.018),V(.125,1.79,-.042),V(.147,1.665,-.06),V(.119,1.515,-.041)],.023,.013,0x393452);
  strand([V(-.045,1.839,.027),V(-.122,1.803,-.009),V(-.155,1.69,.004),V(-.115,1.511,-.02)],.022,.014,0x3b3454);
  strand([V(.052,1.838,.010),V(.132,1.793,-.029),V(.153,1.695,-.039),V(.128,1.607,-.044)],.005,.003,0x199bbc);
@@ -203,20 +187,20 @@ function heroBody(){
  const A=(x,y,z)=>add(p,rotate(V(x+sway,y+bob,z-(y-.8)*lean),yaw+(y>1.02?torsoAngle:0)));
  const E=(x,y,z)=>A(x,y,z);
  const B=(x,y,z,w,h,d,c,turn=0,tilt=0)=>box(A(x,y,z),w,h,d,c,yaw+turn,tilt);
- const navy=0x202b3e,red=0x783b52,redLight=0xab5367,shade=0x152334,trim=0x75e7ec,metal=0x9bafb8;
+ const navy=0x202b3e,red=0x543347,redLight=0x7d4e68,shade=0x152334,trim=0x75e7ec,metal=0x9bafb8;
  // Fitted utility jacket and tailored trousers: variable rings, shoulders, seams.
  const rings=[[.89,.169,.111],[.97,.149,.103],[1.04,.137,.100],[1.15,.151,.113],[1.25,.175,.126],[1.34,.197,.113],[1.40,.174,.098],[1.44,.111,.076]];
  const R=(i,j)=>{let [y,w,d]=rings[j],t=i*TAU/32;return A(w*cos(t),y,d*sin(t))};
- for(let j=0;j<rings.length-1;j++)for(let i=0;i<32;i++){let t=(i+.5)*TAU/32,c=(j>=4&&sin(t)>-.2)?red:navy;quad(R(i,j),R(i+1,j),R(i+1,j+1),R(i,j+1),material(c,.82+.22*cos(t+.7)+.07*(j%2)))}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<32;i++){let t=(i+.5)*TAU/32,c=(j>=4&&sin(t)>-.2)?red:navy;{let pts=[R(i,j),R(i+1,j),R(i+1,j+1),R(i,j+1)];let cols=[i,i+1,i+1,i].map(k=>material(c,.85+.18*cos(k*TAU/32+.7)));for(let k of [0,1,2,0,2,3])batch.data.push(...pts[k],...cols[k],0,0,0,zone)}}
  // Turtleneck, separate collar lapels, asymmetrical smart fabric panels.
  tube(A(0,1.36,0),A(0,1.50,-.005),.075,.055,0x303846,20);
  for(let side of [-1,1]){
-  quad(A(side*.035,1.44,-.072),A(side*.134,1.38,-.109),A(side*.078,1.27,-.132),A(side*.015,1.38,-.106),redLight);
-  quad(A(side*.131,1.32,-.094),A(side*.186,1.35,-.087),A(side*.146,1.20,-.108),A(side*.075,1.17,-.124),0x425066);
+  quad(A(side*.035,1.44,-.072),A(side*.134,1.38,-.109),A(side*.070,1.32,-.121),A(side*.015,1.38,-.106),redLight);
+  quad(A(side*.131,1.32,-.094),A(side*.186,1.35,-.087),A(side*.146,1.20,-.108),A(side*.098,1.23,-.119),0x425066);
   B(side*.137,1.335,.085,.088,.032,.02,trim);
-  B(side*.13,1.13,-.114,.065,.014,.015,metal);
+  B(side*.12,1.15,-.115,.042,.009,.008,0x627986);
  }
- B(0,1.19,-.126,.013,.34,.012,metal);B(0,1.34,-.134,.024,.039,.018,trim);
+ B(0,1.19,-.126,.007,.34,.009,0x637782);B(0,1.34,-.134,.015,.026,.011,trim);
  B(0,.93,0,.326,.063,.233,shade);B(0,.93,-.129,.095,.048,.016,0x9db9bd);
  B(.167,.87,.002,.082,.16,.127,0x4f5364);B(.173,.90,-.064,.043,.043,.015,trim);
  // Back yoke, luminous chevron and layered jacket panels with lagging swing.
@@ -237,14 +221,14 @@ function heroBody(){
   // running the upper arm rotates in the sagittal plane; the forearm is
   // flexed relative to it, never just a hand projected forwards.
   let phase=cyc+(side<0?0:PI),sag=.011*sin(time*1.8+side);
-  let shoulder=A(side*.192,1.348,0);
+  let shoulder=A(side*.183,1.348,0);
   let walkAng=.32*walk*cos(phase),runAng=.84*cos(phase)-.09;
-  let upper=walkAng*(1-run)+runAng*run,flex=.18*(1-run)+1.56*run;
+  let upper=walkAng*(1-run)+runAng*run,flex=(.04+.14*walk)*(1-run)+(1.35+.18*cos(phase))*run;
   let upperLen=.247,foreLen=.225;
   let le=V(side*.223,1.348-upperLen*cos(upper),upperLen*sin(upper));
   let lower=upper-flex,lw=add(le,V(-side*.027,-foreLen*cos(lower),foreLen*sin(lower)+sag));
   let elbow=A(...le),wrist=A(...lw);
-  tube(shoulder,elbow,.069,.052,red,18,.94);ellipsoid((x,y,z)=>add(shoulder,V(x,y,z)),V(),.073,.071,.068,red,12,8);
+  tube(shoulder,elbow,.060,.050,red,18,.94);ellipsoid((x,y,z)=>add(shoulder,V(x,y,z)),V(),.062,.064,.061,red,20,12);
   tube(elbow,wrist,.052,.039,navy,16,.91);
   tube(mix(elbow,wrist,.72),wrist,.049,.043,0x516175,16);
   // Gloves follow the lower arm; slight fist closure during running.
@@ -254,7 +238,7 @@ function heroBody(){
   let thumb=add(wrist,mul(handSide,-side*.033));tube(thumb,add(thumb,mul(handDir,.036)),.011,.008,0x263647,8);
 
  }
- tube(A(0,1.44,0),A(0,1.55,-.004),.050,.057,0xba887b,20);
+ tube(A(0,1.44,0),A(0,1.55,-.004),.050,.057,0xe2af9d,24);
  let b=(time+.4)%5.3,blink=b<.095?1:active?2:0;
  cachedHead(E,blink,gait.look,gait.lookPitch+.016*breath-.05*run,breath+run*sin(cyc)*1.8);
 }
