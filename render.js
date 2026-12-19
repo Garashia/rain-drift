@@ -601,7 +601,7 @@ function scenePass(obj,side){
  bind(world,2,turbulentTexture,'turbulence');gl.uniform1f(loc(world,'clock'),time);
  gl.uniform2f(loc(world,'res'),base.w,base.h);gl.uniform1fv(loc(world,'sectors[0]'),power);
  if(side>0)pavement.draw();
- gl.uniform3f(loc(world,"trainOffset"),0,0,0);fixed.draw();buildings.draw();movable.draw();drawStationTrains();
+ gl.uniform3f(loc(world,"trainOffset"),0,0,0);if(railDecalTexture)bind(world,4,railDecalTexture,"railDecals");fixed.draw();buildings.draw();movable.draw();drawStationTrains();
  drawAvatar(side);view(world,side);bind(world,0,atlasTexture,"atlas");bind(world,1,side>0?wet.t:atlasTexture,"reflection");bind(world,2,turbulentTexture,"turbulence");
  gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gas.draw();
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);sparkles.draw();

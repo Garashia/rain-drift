@@ -12,7 +12,7 @@ function trainBodyAt(x,z,onlyStopped=false){
  return null;
 }
 function railImpact(){
- if(railHit.age>=0||railHit.cool>0||!inStation(player.x,player.z))return;
+ if(railHit.age>=0||railHit.cool>0||railLane(player.x,player.z)<0)return;
  for(let t of trainState){
   if(t.state==='停車中'||abs(t.z-t.previousZ)<.005)continue;
   let d=fleet[t.id],rear=min(t.previousZ,t.z)-(d.len+.43)*d.cars,front=max(t.z,t.previousZ);
@@ -72,7 +72,7 @@ function nearObject(){
  return best
 }
 function getArea(){
- if(inStation(player.x,player.z))return player.z>-78?'雨街中央駅':'中央駅・ホーム';
+ if(inStation(player.x,player.z))return player.z>GATE_Z?'中央駅・券売ホール':player.z>PLATFORM_Z?'中央駅・改札内':railLane(player.x,player.z)>=0?'中央駅・線路':'中央駅・ホーム';
  for(let s of shops){const p=rotate(sub(V(player.x,0,player.z),s.at(0,0,0)),-s.a);if(abs(p[0])<6.45&&p[2]<-.12&&p[2]>-8.45)return s.name}
  return player.x<-28?'宵灯市場':player.x>28?'水脈広場':player.z<-42?'雨の記念広場':abs(player.x)>16.3?'裏通り':'雨路通り'
 }
@@ -80,6 +80,7 @@ function clear(){keys.clear();stickX=stickY=0;moveId=null;dragId=null;$('nub').s
 function openTalk(){
  if(active){advance();return}if(portraitMode||railHit.age>=0)return;
  focusTarget=nearObject();if(!focusTarget)return;
+ if(focusTarget.ticket){stationTicket=true;focusTarget={...focusTarget,lines:['入場券を発行しました。無料の構内見学券です。','自動改札に近づくと開きます。']};showStationPrompt('入場券発行済み');}
  active=focusTarget;clear();lineIndex=0;$('speaker').textContent=focusTarget.name;$('message').textContent=focusTarget.lines[0];$('continue').textContent=focusTarget.lines.length>1?'次へ　›':'閉じる';$('dialogue').hidden=false;document.body.classList.add('reading');
  notes[focusTarget.id]={title:focusTarget.name,text:focusTarget.lines.join(' ')};try{localStorage.setItem('rain-drift-notes',JSON.stringify(notes))}catch{}
 }
@@ -127,19 +128,19 @@ function update(dt){
  if(requested>.04){let a=atan2(v[0],-v[2]);turn=atan2(sin(a-player.angle),cos(a-player.angle));player.angle+=turn*min(1,dt*11);moveVX=v[0]/l;moveVZ=v[2]/l;$('hint').style.opacity='0';}
  let wantingRun=(runToggle||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&requested>.04;
  player.run+=(Number(wantingRun)-player.run)*min(1,dt*(wantingRun?4.8:7));
- let speed=(1.9+2.35*player.run)*player.walk*dt;
+ let speed=(1.9+5.1*player.run)*player.walk*dt;
  $('run').setAttribute('aria-pressed',String(runToggle||keys.has('ShiftLeft')||keys.has('ShiftRight')));
  if(!knocked&&player.walk>.025&&!active&&!portraitMode&&!$('guide').open&&!$('notes').open){
    let mx=moveVX*speed,mz=moveVZ*speed;
    // Substep collision at sprint speed; no tunnelling through door/wall.
-   let count=max(1,Math.ceil(speed/.075));for(let i=0;i<count;i++){if(!blocked(player.x+mx/count,player.z)&&!trainBodyAt(player.x+mx/count,player.z,true))player.x+=mx/count;if(!blocked(player.x,player.z+mz/count)&&!trainBodyAt(player.x,player.z+mz/count,true))player.z+=mz/count;}
+   let count=max(1,Math.ceil(speed/.075));for(let i=0;i<count;i++){if(stationTraversalAllowed(player.x,player.z,player.x+mx/count,player.z)&&!blocked(player.x+mx/count,player.z)&&!trainBodyAt(player.x+mx/count,player.z,true))player.x+=mx/count;if(stationTraversalAllowed(player.x,player.z,player.x,player.z+mz/count)&&!blocked(player.x,player.z+mz/count)&&!trainBodyAt(player.x,player.z+mz/count,true))player.z+=mz/count;}
  }
  let traveled=hypot(player.x-oldX,player.z-oldZ);player.phase+=traveled*TAU/(.98+player.run*.86);player.ground+=(groundAt(player.x,player.z)-player.ground)*min(1,dt*16);
  if(knocked){player.walk=player.run=0;animateGait(dt,0,0);}else{animateGait(dt,traveled,turn);railImpact();}
  const forward=V(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)),focus=V(player.x,player.ground+(railHit.age>=0?railHit.air+.42+.40*abs(cos(railHit.roll)):portraitMode?1.62:1.16),player.z),desired=add(sub(focus,mul(forward,portraitMode?(portrait?.70:.82):camDist+player.run*.25)),V(0,portraitMode?.025:.56));
  let safe=desired;
  // Camera sweeps along the ray towards the character to stay inside rooms.
- for(let k=1;k<=24;k++){let p=mix(focus,desired,k/24);if(blocked(p[0],p[2],.12,p[1])||trainCameraBlocked(p[0],p[1],p[2])){safe=mix(focus,desired,max(.08,(k-2)/24));break}}
+ for(let k=1;k<=24;k++){let p=mix(focus,desired,k/24);if((stationHeight(p[0],p[2])??-10)>p[1]-.12||blocked(p[0],p[2],.12,p[1])||trainCameraBlocked(p[0],p[1],p[2])){safe=mix(focus,desired,max(.08,(k-2)/24));break}}
  // During a flight, follow it from the landing platform rather than
  // collapsing the camera against the train body.
  if(railHit.age>=0){
@@ -159,9 +160,9 @@ function weather(){
 function frame(t){
  const rawDt=max(.001,(t-last)/1000),dt=clamp(rawDt,0,.05);last=t;time+=dt;qualityTick++;qualityTotal+=rawDt;
  if(qualityTick===60){const fps=qualityTick/max(.01,qualityTotal);let q=clamp(quality+(fps<32?-.11:fps>54?.06:0),.52,1);if(abs(q-quality)>.01){quality=q;resizeScene()}qualityTick=qualityTotal=0}
- stationSchedule();update(dt);refreshStationBoard();doorParts(dt);drawPeople();cityMotion();render();weather();minimap();requestAnimationFrame(frame)
+ stationSchedule();update(dt);refreshStationBoard();doorParts(dt);drawPeople();cityMotion();gateParts(dt);render();weather();minimap();requestAnimationFrame(frame)
 }
-$('stationGo').onclick=()=>{resetRailHit();clear();player.x=0;player.z=-55.7;player.angle=yaw=0;pitch=.07;player.ground=groundAt(player.x,player.z);player.walk=player.run=0;resetGait();if(portraitMode)togglePortrait();$('guide').close();};
+$('stationGo').onclick=()=>{resetRailHit();clear();$('hint').style.opacity='0';player.x=0;player.z=-55.7;player.angle=yaw=0;pitch=.07;player.ground=groundAt(player.x,player.z);player.walk=player.run=0;resetGait();if(portraitMode)togglePortrait();$('guide').close();};
 $('stationBoard').onclick=()=>{clear();$('stationDialog').showModal();refreshStationBoard()};$('stationClose').onclick=()=>$('stationDialog').close();
 $('roster').replaceChildren(...fleet.map(d=>{let el=document.createElement('div');el.className='roster-item';el.style.setProperty('--train','#'+d.accent.toString(16).padStart(6,'0'));el.textContent=(d.rare?'✦ ': '')+d.name+' · '+d.type+' / '+d.destination;return el}));
 resize();buildCity();loadAvatar();update(0);stationSchedule();requestAnimationFrame(frame);

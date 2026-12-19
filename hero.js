@@ -201,7 +201,7 @@ function animateGait(dt,traveled,delta){
  if(gait.runBlend>.50||gait.running&&gait.runBlend>.25){
   if(!gait.running){gait.running=true;gait.runCycle=0;for(let f of gait.feet){f.runPhase=-1;f.runStance=false;}}
   // Running: 34% stance, 66% swing; opposite foot phases allow true flight.
-  let cycle=2.08+.28*gait.runBlend;gait.runCycle=(gait.runCycle+traveled/cycle)%1.;
+  let cycle=2.08+.28*gait.runBlend+.35*clamp((gait.speed-4.25)/2.75);gait.runCycle=(gait.runCycle+traveled/cycle)%1.;
   for(let f of gait.feet){
     let phase=(gait.runCycle+(f.side>0?.5:0))%1,stance=phase<.34;
     if(stance){

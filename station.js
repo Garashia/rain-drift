@@ -3,6 +3,11 @@
 // tracks, five walkable island platforms, original industrial designs.
 const stationTracks=[-18,-11,-4,4,11,18],stationPlatforms=[-21.8,-14.5,-7.5,0,7.5,14.5,21.8];
 const st={front:-58,concourse:-68,head:-81,end:-148,half:25.5};
+const PLATFORM_Y=1.05,TRACK_Y=.06,PLATFORM_Z=-78.8,GATE_Z=-72.4;
+const gateCenters=[-18,-12,-6,0,6,12,18],gateOpening=new Map();
+let stationTicket=false;
+const widthOfPlatform=x=>abs(x)>20?3.55:3.15;
+const stairs=stationTracks.map((x,i)=>{let p=stationPlatforms[i],edge=p+widthOfPlatform(p)/2;return {track:i,x,platform:p,edge,start:edge-1.48,end:edge+.12,z:-87.2-i%2*4.0,half:1.05}});
 const SWHITE=0xb5c7ce,SFRAME=0x536f81,SGOLD=0xe5bb79,SCYAN=0x64e9f5;
 const fleet=[
  // name, class, shell, stripe, glazing, nose length, body height, car length, coaches, design
@@ -30,7 +35,7 @@ const fleet=[
 const trainBatches=[],trainState=[],seenTrains=new Set();
 let railDecalTexture;
 function buildRailDecals(){
- const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=512;let g=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=640;let g=canvas.getContext('2d');
  for(let d of fleet){
   let x=d.id%5*256,y=floor(d.id/5)*128;g.save();g.translate(x,y);
   g.fillStyle='#111e2b';g.fillRect(0,0,256,128);
@@ -42,12 +47,18 @@ function buildRailDecals(){
   g.fillRect(16,110,72,3);for(let k=0;k<14;k++)g.fillRect(132+k*7,109,k%3===0?4:2,9);
   g.restore();
  }
+ const signs=[['きっぷ・入場券','TICKETS'],['自動改札','GATES'],['1–6 番線','PLATFORMS'],['係員用階段','STAFF ACCESS'],['発着案内','DEPARTURES']];
+ for(let i=0;i<signs.length;i++){g.save();g.translate(i*256,512);g.fillStyle='#122934';g.fillRect(0,0,256,128);g.fillStyle=i===3?'#e7b873':'#9df3ee';g.fillRect(8,7,240,4);g.textAlign='center';g.font='bold 36px sans-serif';g.fillText(signs[i][0],128,57,240);g.font='bold 16px sans-serif';g.fillStyle='#d1e5e7';g.fillText(signs[i][1],128,94,240);g.restore();}
  railDecalTexture=tex();gl.bindTexture(gl.TEXTURE_2D,railDecalTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
 }
 function trainDecal(d,x,y,z,w,h){
  let side=Math.sign(x);
- quad(V(x,y+h/2,z+side*w/2),V(x,y+h/2,z-side*w/2),V(x,y-h/2,z-side*w/2),V(x,y-h/2,z+side*w/2),0xffffff,-14,0,{u:(d.id%5+.008)/5,v:(floor(d.id/5)+.012)/4,sw:.984/5,sh:.976/4});
+ quad(V(x,y+h/2,z+side*w/2),V(x,y+h/2,z-side*w/2),V(x,y-h/2,z-side*w/2),V(x,y-h/2,z+side*w/2),0xffffff,-14,0,{u:(d.id%5+.008)/5,v:(floor(d.id/5)+.012)/5,sw:.984/5,sh:.976/5});
+}
+function stationLabel(x,y,z,w,h,id){
+ stationB(x,y,z-.05,w+.08,h+.08,.10,0x0d222e,-4);
+ quad(V(x-w/2,y+h/2,z+.012),V(x+w/2,y+h/2,z+.012),V(x+w/2,y-h/2,z+.012),V(x-w/2,y-h/2,z+.012),0xffffff,-14,0,{u:(id+.008)/5,v:(4+.012)/5,sw:.984/5,sh:.976/5});
 }
 const stationB=(x,y,z,w,h,d,c,m=0)=>box(V(x,y,z),w,h,d,c,0,0,m);
 function stBeam(a,b,w,c,m=0){
@@ -69,16 +80,17 @@ function platformNumber(x,y,z,n,w=2.7){
 }
 function buildStation(){
  batch=fixed;zone=-1;
- // Plaza and open concourse. No loading seam or turnstile barrier.
+ // Public ticket hall, separate fare boundary and gently rising paid concourse.
  stationB(0,.045,-64,49,.09,13,0x63717c,-5);
- stationB(0,.085,-74,50,.17,13,0x536675,-5);
+ stationB(0,.085,-72,50,.17,4,0x536675,-5);
+ quad(V(-25,.17,-74),V(25,.17,-74),V(25,PLATFORM_Y,-78.8),V(-25,PLATFORM_Y,-78.8),0x687a85,-5);
+ buildTicketHall();
  for(let x=-23;x<=23;x+=4.6){
-  stationB(x,.177,-73,.045,.012,14,0x99b3bb);
+  stationB(x,.177,-72,.045,.012,3.5,0x99b3bb);
   stationB(x,.178,-63,.10,.013,8.6,SCYAN,-7)
  }
  for(let z=-78;z>-147;z-=4){stationB(0,.015,z,50,.03,4,0x25333d,-3)}
- // Track lanes are walkable in this fictional simulation. Platform
- // floor and track bed are distinct elevations.
+ // Deep track beds are accessible in this fictional game only via the dedicated stairs.
  for(let x of stationTracks){
 
   stationB(x,.03,-113.5,3.35,.06,69,0x252b30,-3);
@@ -87,24 +99,54 @@ function buildStation(){
    stationB(x+u,.083,-113.5,.22,.09,69,0x37424d,-2);
   }
   for(let z=-79;z>-148;z-=1.15)stationB(x,.075,z,2.4,.12,.25,0x6f6560,-3);
-  stationB(x,.37,-78.7,2.55,.62,.48,0x6b7884,-2);
-  for(let u of [-.95,.95])stationB(x+u,.69,-78.7,.18,.22,.16,0xeda56f,-7);
+  stationB(x,.40,-79.5,2.55,.70,.48,0x6b7884,-2);
+  // Protective railing at the terminal head, no direct drop from the paid concourse.
+  for(let dx of [-1.36,0,1.36])stationB(x+dx,PLATFORM_Y+.48,PLATFORM_Z+.04,.075,.96,.075,SFRAME,-2);
+  stationB(x,PLATFORM_Y+.94,PLATFORM_Z+.04,2.8,.07,.075,SWHITE,-2);
+  stationB(x,PLATFORM_Y+.46,PLATFORM_Z+.04,2.8,.055,.065,SFRAME,-2);
+  stationB(x,PLATFORM_Y+.015,PLATFORM_Z+.20,2.8,.035,.18,SGOLD,-7);
+  for(let u of [-.95,.95])stationB(x+u,.76,-79.5,.18,.22,.16,0xeda56f,-7);
  }
  for(let x of stationPlatforms){
-  let w=abs(x)>20?3.55:3.15;
-  stationB(x,.155,-113.3,w,.31,69,0x687a85,-5);
-  for(let side of [-1,1]){
-   stationB(x+side*(w/2-.09),.33,-113.3,.14,.045,69,SGOLD,-7);
-   stationB(x+side*(w/2-.29),.327,-113.3,.19,.024,69,0xc5ac76,-3);
-  }
+  let w=widthOfPlatform(x),step=stairs.find(q=>q.platform===x),left=x-w/2,right=x+w/2;
+  const slab=(lo,hi,zlo,zhi)=>{if(hi>lo&&zhi>zlo)stationB((lo+hi)/2,PLATFORM_Y/2,(zlo+zhi)/2,hi-lo,PLATFORM_Y,zhi-zlo,0x687a85,-5)};
+  const edge=(xx,zlo,zhi)=>{
+   if(zhi<=zlo)return;
+   stationB(xx,PLATFORM_Y+.025,(zlo+zhi)/2,.16,.05,zhi-zlo,SGOLD,-7);
+   stationB(xx-Math.sign(xx-x)*.20,PLATFORM_Y+.014,(zlo+zhi)/2,.19,.028,zhi-zlo,0xc5ac76,-3);
+   // Recessed platform fascia with a bright coping and darker concrete face.
+   stationB(xx+Math.sign(xx-x)*.10,PLATFORM_Y-.13,(zlo+zhi)/2,.055,.17,zhi-zlo,0xb7c0bf,-3);
+  };
+  if(step){
+   let zlo=step.z-step.half,zhi=step.z+step.half;
+   slab(left,right,-148,zlo);slab(left,right,zhi,PLATFORM_Z);slab(left,step.start,zlo,zhi);
+   edge(right-.10,-148,zlo);edge(right-.10,zhi,PLATFORM_Z);
+   for(let k=0;k<6;k++){
+    let xa=step.start+(step.end-step.start)*k/6,xb=step.start+(step.end-step.start)*(k+1)/6,h=PLATFORM_Y-(PLATFORM_Y-TRACK_Y)*(k+1)/6;
+    if(h>TRACK_Y+.006)stationB((xa+xb)/2,h/2,step.z,xb-xa,h,step.half*2,0x717f87,-3);
+    stationB(xb-.025,h+.012,step.z,.05,.023,step.half*2,SGOLD,-7);
+   }
+   for(let side of [-1,1]){
+    let zz=step.z+side*(step.half+.06);
+    stBeam(V(step.start,PLATFORM_Y+.85,zz),V(step.end,TRACK_Y+.85,zz),.045,SWHITE,-2);
+    for(let k of [0,.5,1]){
+     let xx=step.start+(step.end-step.start)*k,h=PLATFORM_Y+(TRACK_Y-PLATFORM_Y)*k;
+     stationB(xx,h+.42,zz,.065,.84,.065,SFRAME,-2);
+    }
+   }
+   stationLabel(step.start-.30,PLATFORM_Y+2.22,step.z+.95,1.55,.74,3);
+   interactable('調べる','係員用階段',V(step.start-.36,PLATFORM_Y,step.z),['ゲーム内の専用階段。線路との高低差を段で移動できます。','現実の線路には入らないでください。']);
+  }else{slab(left,right,-148,PLATFORM_Z);edge(right-.10,-148,PLATFORM_Z);}
+  edge(left+.10,-148,PLATFORM_Z);
   for(let z=-83;z>-144;z-=8){
-   stationB(x,.329,z,w-.42,.025,.035,0x374955);
+   if(step&&abs(z-step.z)<2.2)continue;
+   stationB(x,PLATFORM_Y+.019,z,w-.42,.025,.035,0x374955);
    if(abs(x)>20||z%16===-3){
-    stationB(x,.57,z,.65,.48,1.7,0x263b49,-2);stationB(x,.87,z,.76,.10,1.73,0x8ca1a8,-4);rectCollider(x,z,.76,1.73,1.0)
+    stationB(x,PLATFORM_Y+.26,z,.65,.48,1.7,0x263b49,-2);stationB(x,PLATFORM_Y+.56,z,.76,.10,1.73,0x8ca1a8,-4);rectCollider(x,z,.76,1.73,PLATFORM_Y+.7);
    }
   }
   for(let z of [-92,-115,-137]){
-   for(let u of [-.65,.65]){stationB(x+u,2.65,z,.11,4.7,.11,SFRAME,-2);rectCollider(x+u,z,.13,.13,4.9)}
+   for(let u of [-.65,.65]){stationB(x+u,(PLATFORM_Y+5)/2,z,.11,5-PLATFORM_Y,.11,SFRAME,-2);rectCollider(x+u,z,.13,.13,5)}
    stationB(x,5.04,z,2.65,.18,7.7,0x2b485a,-2);
    stationB(x,4.91,z,2.32,.055,7.0,0x9dfaff,-7);
    platformNumber(x,3.6,z+.35,stationPlatforms.indexOf(x)+1);
@@ -169,7 +211,7 @@ function buildStation(){
  // Concourses: freestanding illuminated timetable wall, service desks,
  // luggage racks, repeat signs and floor wayfinding.
  stationB(0,6.0,-74.7,18,.35,.9,0x384d60,-2);
- stationSign(0,5.25,-74.15,6.0,1.35,19,V(.95,1.05,1.1));
+ stationLabel(0,5.25,-74.15,5.0,1.35,2);
  for(let i=0;i<6;i++){
   let x=stationTracks[i];
   stationB(x,4.7,-77.2,3.15,.22,.32,0x536b7c,-2);
@@ -180,7 +222,7 @@ function buildStation(){
   stationB(s*19.9,1,-69,4.2,2,2.0,0x384f61,-3);rectCollider(s*19.9,-69,4.2,2,2.2);
   stationB(s*19.9,2.05,-69,4.5,.12,2.2,0x8b9ba9,-2);
   stationSign(s*19.9,2.7,-67.9,3.8,.95,12);
-  for(let i=0;i<4;i++){let x=s*(5.4+i*3.8);
+  for(let i=0;i<4;i++){let x=s*(9.0+i*3.5);
    stationB(x,.36,-66.6,.86,.65,1.2,0x3a5466,-2);rectCollider(x,-66.6,.86,1.2,1);
    stationB(x,.75,-66.6,.95,.13,1.3,0x8197a6,-4)
   }
@@ -189,9 +231,9 @@ function buildStation(){
  stationB(0,7.7,-148.5,51,3.7,.65,0x304653,-3);
  for(let x of stationPlatforms){stationB(x,3.0,-148.5,2.9,6,.6,0x304653,-3);stationB(x,6.1,-148.2,2.9,.16,.2,SCYAN,-7)}
  rectCollider(0,-147.8,52,.7,20);
- interactable('調べる','中央駅・発着案内',V(0,.2,-71.5),['普通列車は4線、特急は2線。各車両は順に入線し、停車してから折り返します。','駅の「発着案内」から各ホームの現在の車両を確認できます。']);
+ interactable('調べる','中央駅・発着案内',V(0,.2,-69.5),['普通列車は4線、特急は2線。各車両は順に入線し、停車してから折り返します。','駅の「発着案内」から各ホームの現在の車両を確認できます。']);
  for(let i=0;i<stationPlatforms.length;i++){
-  let x=stationPlatforms[i];interactable('調べる','ホーム '+(i+1),V(x,.32,-80.2),['黄色い線の内側から列車を眺めよう。','普通3形式・特急14形式・激レア3形式のオリジナル車両が発着します。']);
+  let x=stationPlatforms[i];interactable('調べる','ホーム '+(i+1),V(x,PLATFORM_Y,-80.2),['黄色い線の内側から列車を眺めよう。','普通3形式・特急14形式・激レア3形式のオリジナル車両が発着します。']);
  }
  buildFleet();
 }
@@ -265,9 +307,9 @@ function trainCar(def,index){
    else trainWindow(x,base+H*.64,zz,ww,['panorama','abyss','crown'].includes(def.style)?1.02:.72,def.glass,0x142b3c,def.id%2);
   }
   for(let zz of [start-.70,stop+.75]){
-   tb(x*1.017,base+H*.42,zz,.045,H*.68,1.02,material(def.body,.74),-2);
-   trainWindow(x*1.027,base+H*.60,zz,.62,.70,def.glass,0x142b3c,def.id%2);
-   tb(x*1.033,base+H*.30,zz,.030,.10,.45,def.accent,-7);
+   tb(x*1.017,base+H*.51,zz,.045,H*.56,1.02,material(def.body,.74),-2);
+   trainWindow(x*1.027,base+H*.63,zz,.62,.70,def.glass,0x142b3c,def.id%2);
+   tb(x*1.033,base+H*.34,zz,.030,.10,.45,def.accent,-7);
    tb(x*1.034,base+H*.43,zz,.036,.07,.06,0xc5dfeb,-2)
   }
   trainDecal(def,x*1.025,base+H*.39,mid,1.26,.56);
@@ -369,18 +411,94 @@ function trainCameraBlocked(x,y,z){
 }
 function stationHeight(x,z){
  if(!inStation(x,z))return null;
- if(z>-70)return .09;if(z>-78.5)return .17;
- for(let p of stationPlatforms)if(abs(x-p)<1.78)return .31;
- return .06;
+ if(z>-70)return .09;if(z>-74)return .17;
+ if(z>PLATFORM_Z)return .17+(PLATFORM_Y-.17)*clamp((-74-z)/4.8);
+ for(let q of stairs)if(abs(z-q.z)<q.half&&x>=q.start&&x<q.end){
+  let k=clamp(floor((x-q.start)/(q.end-q.start)*6)+1,1,6);
+  return PLATFORM_Y-(PLATFORM_Y-TRACK_Y)*k/6;
+ }
+ for(let p of stationPlatforms)if(abs(x-p)<=widthOfPlatform(p)/2)return PLATFORM_Y;
+ return TRACK_Y;
 }
+function railLane(x,z){
+ if(z>PLATFORM_Z||z<-148)return -1;
+ for(let i=0;i<stationTracks.length;i++){
+  let l=stationPlatforms[i],r=stationPlatforms[i+1];
+  if(x>l+widthOfPlatform(l)/2&&x<r-widthOfPlatform(r)/2)return i;
+ }
+ return -1;
+}
+function stationTraversalAllowed(x,z,nx,nz){
+ if(!inStation(x,z)&&!inStation(nx,nz))return true;
+ // Gate only in the actual station; a pass is required on entry, free exit.
+ if((z>GATE_Z&&nz<=GATE_Z)||(z<GATE_Z&&nz>=GATE_Z)){
+  let lane=gateCenters.find(g=>abs(nx-g)<.55);
+  if(lane===undefined||z>GATE_Z&&!stationTicket){if(z>GATE_Z&&!stationTicket)showStationPrompt('券売機で入場券を発行してください');return false;}
+ }
+ let a=railLane(x,z),b=railLane(nx,nz);
+ if(a!==b){
+  let k=a>=0?a:b,q=stairs[k];
+  if(!q||abs(nz-q.z)>q.half-.22||abs(z-q.z)>q.half-.22||min(nx,x)<q.start-.25||max(nx,x)>q.end+.28)return false;
+ }
+ // Stair flights have a side wall; entering the steps sideways is impossible.
+ let h=stationHeight(x,z),nh=stationHeight(nx,nz);
+ if(h!==null&&nh!==null&&abs(h-nh)>.255)return false;
+ return true;
+}
+function showStationPrompt(msg){let el=$('stationPrompt');el.textContent=msg;el.hidden=false;stationPromptUntil=time+1.8}
+let stationPromptUntil=0;
+function buildTicketHall(){
+ // Barrier wall and seven lanes, ticket machines before it.
+ let last=-25.4;
+ for(let x of gateCenters){
+  let l=x-.85,r=x+.85;
+  if(l>last){stationB((last+l)/2,.72,GATE_Z,l-last,1.1,.40,0x344c58,-2);rectCollider((last+l)/2,GATE_Z,l-last,.42,1.27);}
+  for(let side of [-1,1]){
+   stationB(x+side*.88,.69,GATE_Z,.50,1.04,1.30,0x899ba3,-2);rectCollider(x+side*.88,GATE_Z,.5,1.3,1.23);
+   stationB(x+side*.88,1.24,GATE_Z+.22,.39,.06,.36,0x1c3441,-4);
+  }
+  last=r;
+ }
+ if(last<25.4){stationB((last+25.4)/2,.72,GATE_Z,25.4-last,1.1,.40,0x344c58,-2);rectCollider((last+25.4)/2,GATE_Z,25.4-last,.42,1.27);}
+ stationLabel(0,3.6,GATE_Z+.30,3.2,1.0,1);
+ for(let side of [-1,1]){
+  stationLabel(side*5.2,3.20,-66.4,2.8,1.12,0);
+  for(let j=0;j<3;j++){
+   let x=side*(2.9+j*1.65),z=-66.9;
+   stationB(x,1.02,z,.99,1.86,.76,0x788d99,-2);rectCollider(x,z,.99,.76,1.98);
+   stationB(x,1.40,z+.39,.80,.63,.06,0x103644,-4);
+   stationB(x,1.40,z+.43,.66,.46,.035,0x65d3cf,-7);
+   stationB(x,.92,z+.43,.49,.11,.085,0x142d38,-4);
+   stationB(x,.71,z+.44,.45,.10,.065,0x121c25,-8);
+   stationB(x,.72,z+.49,.21,.035,.02,0xe6eee1,-7);
+   interactable('発券','入場券の券売機',V(x,.9,z+.59),['雨街中央駅・構内見学用の無料入場券。','改札に入場券をかざすとゲートが開きます。'],{ticket:true});
+  }
+ }
+ stationLabel(0,3.9,-63.8,3.4,1.18,4);
+}
+function gateParts(dt){
+ batch=movable;zone=-1;
+ for(let x of gateCenters){
+  let near=abs(player.x-x)<1.2&&abs(player.z-GATE_Z)<2.1,allowed=stationTicket||player.z<GATE_Z;
+  let open=near&&allowed,amount=clamp((gateOpening.get(x)??0)+(open?1:-1)*dt*6);gateOpening.set(x,amount);
+  for(let side of [-1,1]){
+   let px=x+side*(.30+.30*amount);
+   stationB(px,.79,GATE_Z,.54,.58,.065,open?0x348873:0x984d51,-4);
+   stationB(x+side*.88,1.28,GATE_Z+.24,.28,.035,.23,allowed?0x62e4b5:0xffa472,-7);
+  }
+ }
+}
+
 function stationMap(mg,cx,cy,f){
  mg.fillStyle='#385667';mg.fillRect(cx-25.5*f,cy-148*f,51*f,90*f);
  mg.fillStyle='#688896';mg.fillRect(cx-25*f,cy-78*f,50*f,20*f);
+ mg.fillStyle=stationTicket?'#65e7b1':'#dfac74';mg.fillRect(cx-25*f,cy+GATE_Z*f-1,50*f,2);
+ for(let q of stairs){mg.fillStyle='#eabb69';mg.fillRect(cx+q.start*f,cy+(q.z-q.half)*f,(q.end-q.start)*f,q.half*2*f);}
  for(let x of stationTracks){mg.fillStyle='#121e28';mg.fillRect(cx+(x-1.65)*f,cy-148*f,3.3*f,69*f)}
  for(let t of trainState){if(t.z<-148)continue;mg.fillStyle=fleet[t.id].rare?'#f6a0ed':t.express?'#eebf75':'#70e4d8';mg.fillRect(cx+(t.x-1.1)*f,cy+(t.z-39)*f,2.2*f,39*f)}
 }
 function refreshStationBoard(){
- let btn=$('stationBoard');btn.hidden=!inStation(player.x,player.z);
+ let btn=$('stationBoard');btn.hidden=!inStation(player.x,player.z);$('stationTicket').hidden=btn.hidden;$('stationTicket').textContent=stationTicket?'入場券 ✓':'入場券 未発行';if(time>stationPromptUntil)$('stationPrompt').hidden=true;
  if(!$('stationDialog').open)return;
  const body=$('trainRows');body.replaceChildren(...trainState.map(t=>{
   let d=fleet[t.id],row=document.createElement('div');row.className='train-row';let color='#'+d.accent.toString(16).padStart(6,'0');

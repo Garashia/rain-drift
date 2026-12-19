@@ -15,3 +15,8 @@
 body.portrait #stationBoard{display:none}@media(max-width:600px){#stationBoard{top:107px;left:12px;padding:7px 10px;font-size:11px}#stationDialog{max-height:80dvh}}
 
 #railStatus{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);padding:10px 18px;color:#e6faff;background:#122837e8;border:1px solid #8dd9e0;border-radius:6px;font-weight:700;letter-spacing:.05em;pointer-events:none;z-index:5;text-align:center}
+
+#stationTicket{position:absolute;top:122px;left:126px;background:#102630db;border:1px solid #599b9f;border-radius:6px;padding:8px 10px;color:#d8f7ed;font-size:11px;font-weight:700}
+#stationPrompt{position:fixed;left:50%;bottom:35%;transform:translateX(-50%);max-width:85%;border:1px solid #e5bb79;border-radius:6px;background:#162431ed;color:#ffe8bf;padding:10px 16px;z-index:8;text-align:center;pointer-events:none}
+body.portrait #stationTicket{display:none}
+@media(max-width:600px){#stationTicket{top:107px;left:89px;padding:7px 8px;font-size:10px}}
