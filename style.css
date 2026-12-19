@@ -3,3 +3,5 @@
 @media(max-width:340px){.top{gap:4px}.top button{width:31px;height:34px}.brand b{font-size:17px}.brand small{font-size:9px}}
 #version{font-size:9px;letter-spacing:.04em;color:#d4ffff;opacity:.9;margin-left:4px;vertical-align:1px}#run{width:59px;height:59px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#0b202bbd;border:1px solid #81dbe6b0;border-radius:50%;box-shadow:0 0 18px #55adbd20}#run b{font-size:12px;letter-spacing:.08em}#run small{font-size:10px;opacity:.72}#run[aria-pressed=true]{background:#236271;border-color:#afffff;box-shadow:0 0 14px #7dfcf08c}body.portrait #run{display:none}@media(max-width:600px){#run{width:50px;height:50px}.right-actions{gap:6px}#hint{max-width:calc(100% - 115px)}.brand small{letter-spacing:.18em}}
 @media(max-width:340px){#run{width:43px;height:43px}#run b{font-size:10px}#run small{font-size:9px}.right-actions{gap:4px}}
+
+#avatarStatus{font-size:.65em;color:#a7d9de;font-weight:500;letter-spacing:0} .asset-credit{font-size:11px!important;color:#9fb7ca} .asset-credit a{color:#9cf4ef}

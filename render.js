@@ -540,13 +540,14 @@ function scenePass(obj,side){
  gl.uniform2f(loc(world,'res'),base.w,base.h);gl.uniform1fv(loc(world,'sectors[0]'),power);
  if(side>0)pavement.draw();
  fixed.draw();buildings.draw();movable.draw();
+ drawAvatar(side);view(world,side);bind(world,0,atlasTexture,"atlas");bind(world,1,side>0?wet.t:atlasTexture,"reflection");bind(world,2,turbulentTexture,"turbulence");
  gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gas.draw();
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);sparkles.draw();
 }
 function render(){
  zone=-1;
  movable.send(true);gas.send(true);sparkles.send(true);
- scenePass(wet,-1);scenePass(base,1);
+ avatarPose();scenePass(wet,-1);scenePass(base,1);
  gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  for(let i=0;i<2;i++){
   useTarget(i?lightB:lightA);gl.useProgram(blur);bind(blur,0,i?lightA.t:base.t,'src');

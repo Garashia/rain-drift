@@ -50,3 +50,11 @@
 - 丸顔の輪郭、立体の鼻・眼窩・頬を新規に調整。目・まぶた・眉・唇・口腔は別の曲面メッシュ。皮膚テクスチャに目や口は含めず、視線の微動・虹彩模様・キャッチライトは眼球シェーダーで生成。瞬きと発話風の口形状は同一頂点構成の3ターゲットを連続補間する。口動作は音声に同期するリップシンクではない。
 - 正面・斜めの顔アップ、瞬き、発話風の口動作、通常視点用の低密度モデルを確認。
 - キャッシュ回避URL：https://garashia.github.io/rain-drift/v6.html
+
+## v7.0 — CC0モデル「Vita」を採用
+- キャラクター全身を VRoid Project の既成モデル Vita に置換。オリジナル衣装、顔、髪、骨格、表情ターゲットを使用。
+- モデル出典：[Vita.vrm / madjin/vrm-samples](https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Vita.vrm)。取得したVRM内の `extensions.VRM.meta` に `licenseName: CC0`、`allowedUserName: Everyone`、`commercialUssageName: Allow` を確認。公式の [VRoidサンプルモデル利用条件](https://vroid.pixiv.help/hc/en-us/articles/4402614652569-Do-VRoid-Studio-s-sample-models-come-with-conditions-of-use) も参照。
+- モデルの頂点・UV・骨ウェイトを量子化、テクスチャをWebPとし、必要な瞬きと口形状を抽出。約14MBのVRMから約0.585MBのGPU描画用gzipデータに再パック。元の造形・テクスチャ・ライセンスを維持。クレジットはゲーム内操作説明にも表示。
+- 自作のWebGL2 GPUスキニング、骨格テクスチャによる155ボーン変換、既存の脚IKからモデルへのリターゲット、腕振り、前傾、頭部追従、瞬き・発話風のモーフ、夜景シェーダーと濡れた路面の反射パスを統合。
+- モデル読込に失敗した場合は明示の上で前版の自作モデルを表示。スマホ相当390×844と正面・斜め・通常視点・走行をテスト。モデルの衣装・配色はVitaのもの。歩行・走行アニメーションはモーションキャプチャではなく自作手続き型。
+- キャッシュ回避URL：https://garashia.github.io/rain-drift/v7.html

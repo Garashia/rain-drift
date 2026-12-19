@@ -90,7 +90,7 @@ function update(dt){
  }
  let traveled=hypot(player.x-oldX,player.z-oldZ);player.phase+=traveled*TAU/(.98+player.run*.86);player.ground+=(groundAt(player.x,player.z)-player.ground)*min(1,dt*16);
  animateGait(dt,traveled,turn);
- const forward=V(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)),focus=V(player.x,player.ground+(portraitMode?1.62:1.16),player.z),desired=add(sub(focus,mul(forward,portraitMode?(portrait?.70:.82):camDist+player.run*.25)),V(0,portraitMode?.025:.56));
+ const forward=V(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)),focus=V(player.x,player.ground+(portraitMode?(avatarReady?1.62:1.62):1.16),player.z),desired=add(sub(focus,mul(forward,portraitMode?(portrait?.70:.82):camDist+player.run*.25)),V(0,portraitMode?.025:.56));
  let safe=desired;
  // Camera sweeps along the ray towards the character to stay inside rooms.
  for(let k=1;k<=24;k++){let p=mix(focus,desired,k/24);if(blocked(p[0],p[2],.12,p[1])){safe=mix(focus,desired,max(.08,(k-2)/24));break}}
@@ -109,4 +109,4 @@ function frame(t){
  if(qualityTick===60){const fps=qualityTick/max(.01,qualityTotal);let q=clamp(quality+(fps<32?-.11:fps>54?.06:0),.52,1);if(abs(q-quality)>.01){quality=q;resizeScene()}qualityTick=qualityTotal=0}
  update(dt);doorParts(dt);drawPeople();cityMotion();render();weather();minimap();requestAnimationFrame(frame)
 }
-resize();buildCity();update(0);requestAnimationFrame(frame);
+resize();buildCity();loadAvatar();update(0);requestAnimationFrame(frame);
