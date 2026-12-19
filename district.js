@@ -41,7 +41,7 @@ function buildDistricts(){
  // A readable junction from the initial avenue: hanging directional boards
  // and a pedestrian-scale canopy, without narrowing the through route.
  for(let side of [-1,1]){
-  dBox(side*7.32,6.4,2,.3,12.8,.42,0x314853,-2);
+  dBox(side*7.32,6.4,2,.3,12.8,.42,0x314853,-2);rectCollider(side*7.32,2,.3,.42,12.8);
   dBox(side*4.65,5.4,2,5.3,.16,.5,0x425663,-2);
   districtSign(side*4.65,4.73,2.3,4.8,1.15,side<0?2:12,side<0?V(1.4,.91,.68):V(.70,1.25,1.35));
   dBox(side*4.65,4.05,2.3,4.8,.07,.12,side<0?amber:teal,-7);
@@ -62,6 +62,16 @@ function buildDistricts(){
   for(let x=9;x<47;x+=3.5)dBox(side*x,.055,1,.95,.015,.085,0xdcb681);
   for(let x of [18,29,44])districtLamp(side*x,5.1,side<0?amber:teal);
  }
+ // Beyond the playable boundary: a layered skyline, façades supported
+ // by podiums, bridges and warm/cool windows. No inaccessible landmarks.
+ for(let side of [-1,1])for(let j=0;j<8;j++){
+  let x=side*(55+(j%2)*5),z=-53+j*13.2,h=side<0?18+(j*11%23):25+(j*13%38),w=8+(j%3),d=10+(j%2);
+  dBox(x,h/2,z,w,h,d,side<0?0x3c3e49:0x283d4e,-3);
+  panel(V(x-side*(w/2+.04),h*.5,z),V(0,0,side*d*.47),V(0,h*.48),0xffffff,-6);
+  for(let i=0;i<4;i++)dBox(x-side*w*.5,3.2+i*3.2,z,.35,.12,d+.1,0x41505b,-2);
+  dBox(x,h+.5,z,w*.62,1.0,d*.6,0x3f4b54,-3);
+  if(j%2)dBox(x-side*(w/2+.14),h*.58,z+d*.40,.10,h*.68,.14,side<0?0xf8ab75:0x49b8d6,-7);
+ }
  // Old-market district: narrow setback, amber lanterns and separate service lane.
  const warm=0xff884f;
  for(let z of [-48,-34,-20,14,29]){
@@ -69,26 +79,27 @@ function buildDistricts(){
   if(z!==14)dLot(-31.5,z-1,5,9,14+(z===-34?7:0),0x45434b,amber,'market');
   districtSign(-40,4.35,z+5.61,7.4,1.28,(z===14?2:0),V(1.24,.89,.68));
  }
- for(let z=-25;z<=-6;z+=4){
+ for(let z=-13;z<=-5;z+=2.8){
   for(let x of [-37,-43]){
-   dBox(x,2.7,z,.085,5.4,.085,0x654c4c,-2);
-   cyl(V(x,3.25,z),.32,.63,0xff8755,16);dBox(x,3.25,z,.38,.42,.38,0xffa35b,-7);
+   dBox(x,2.7,z,.085,5.4,.085,0x654c4c,-2);rectCollider(x,z,.085,.085,5.4);
+   cyl(V(x,3.25,z),.32,.63,0xff8755,16);dBox(x,3.25,z,.58,.42,.58,0xffa35b,-7);
    dBox(x,2.89,z,.47,.06,.47,0x512f31);dBox(x,3.61,z,.47,.06,.47,0x512f31);
   }
   line3(V(-44,4.5,z),V(-36,4.7,z),.05,0x765751);
  }
  // Open-air market stalls beside the cross street, open span between them.
  for(let x of [-44,-36]){
-  for(let z of [8,-5]){
+  for(let z of [8,-5,-10]){
    dBox(x,.47,z,3.6,.94,1.25,0x675048,-3);rectCollider(x,z,3.6,1.25,1.1);
    dBox(x,2.25,z,4.0,.14,1.8,0x733d40,-2);
    for(let j of [-1,1])dBox(x+j*1.75,1.3,z,.07,2.0,.07,0x948076,-2);
    for(let j=0;j<6;j++)dBox(x-1.4+j*.48,1.13,z,.31,.36,.42,j%2?0xe9aa65:0x809e95,-4);
    dBox(x,2.15,z+.85,3.8,.07,.08,amber,-7);
+   districtSign(x,2.51,z+.95,2.9,.56,0,V(1.2,.88,.65));
   }
  }
- districtSign(-40,4.3,1.1,8,1.45,2);
- for(let x of [-44.3,-35.7])dBox(x,2.65,1.1,.2,5.3,.22,0x735655,-2);
+ districtSign(-40,4.3,4.9,8,1.45,2);
+ for(let x of [-44.3,-35.7]){dBox(x,2.65,4.9,.2,5.3,.22,0x735655,-2);rectCollider(x,4.9,.2,.22,5.3);}
  interactable('調べる','宵灯市場',V(-39,1,4.1),['古い街区から移築された屋台。夜の営業は雨が止むまで続く。','灯りの色は店ごとに受け継がれている。']);
  // High-tech plaza: towers framing an open civic space and suspended light sculpture.
  for(let [x,z,w,d,h] of [[39,-35,14,15,35],[34,-48,8,9,49],[43,-49,8,10,26],[40,19,13,12,42],[32,31,7,11,30],[43,33,9,8,53]]){
