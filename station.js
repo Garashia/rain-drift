@@ -22,9 +22,33 @@ const fleet=[
  ['X11 スペクトラ','特急',0x6b8fa8,0x58eddc,0x8ff4f3,4.2,3.35,14,3,'panorama'],
  ['X12 クロノス','特急',0xa69e9a,0xf9bd71,0xf9d994,2.7,3.6,14,3,'classic'],
  ['X13 エクリプス','特急',0x263341,0xb083ff,0x9dc5f5,4.8,3.12,15,3,'blade'],
- ['X14 セレス','特急',0xd4d6df,0xf388b0,0xfbe2f5,3.4,3.28,14,3,'observation']
-].map((a,i)=>({id:i,name:a[0],type:a[1],body:a[2],accent:a[3],glass:a[4],nose:a[5],height:a[6],len:a[7],cars:a[8],style:a[9]}));
+ ['X14 セレス','特急',0xd4d6df,0xf388b0,0xfbe2f5,3.4,3.28,14,3,'observation'],
+ ['Z01 月の冠','激レア',0x262332,0xffd382,0xf4deb1,4.7,3.45,15,3,'crown'],
+ ['Z02 深海彗星','激レア',0x145b76,0x67fff0,0x8cdfed,5.8,3.12,16,3,'abyss'],
+ ['Z03 白夜鳳凰','激レア',0xe7ded7,0xff5c9b,0xffb6c7,4.5,4.15,15,3,'phoenix']
+].map((a,i)=>({id:i,name:a[0],type:a[1],body:a[2],accent:a[3],glass:a[4],nose:a[5],height:a[6],len:a[7],cars:a[8],style:a[9],rare:i>=17,destination:['雨路環状線','水脈広場','東雲河岸','極光港','鴉ヶ丘','朱雀門','蜃気楼砂丘','日輪高原','夜花庭園','銀嶺空港','海底回廊','彗星岬','方舟研究都市','光彩湾','時鐘都市','蝕月ターミナル','星海展望台','月冠観測基地','深海天文市','白夜浮遊庭園'][i]}));
 const trainBatches=[],trainState=[],seenTrains=new Set();
+let railDecalTexture;
+function buildRailDecals(){
+ const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=512;let g=canvas.getContext('2d');
+ for(let d of fleet){
+  let x=d.id%5*256,y=floor(d.id/5)*128;g.save();g.translate(x,y);
+  g.fillStyle='#111e2b';g.fillRect(0,0,256,128);
+  let accent='#'+d.accent.toString(16).padStart(6,'0');
+  g.fillStyle=accent;g.fillRect(0,0,6,128);g.fillRect(12,100,232,3);
+  g.font='bold 34px sans-serif';g.fillStyle='#e8f4f5';g.fillText(d.name.split(' ')[0],15,41);
+  g.fillStyle=accent;g.font='bold 20px sans-serif';g.fillText(d.name.split(' ')[1],15,72);
+  g.font='12px sans-serif';g.fillStyle='#9bb6c4';g.fillText(d.rare?'LIMITED · RAIN RAIL':'RAIN RAIL · '+(d.id<3?'LOCAL':'EXPRESS'),15,91);
+  g.fillRect(16,110,72,3);for(let k=0;k<14;k++)g.fillRect(132+k*7,109,k%3===0?4:2,9);
+  g.restore();
+ }
+ railDecalTexture=tex();gl.bindTexture(gl.TEXTURE_2D,railDecalTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+ gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+}
+function trainDecal(d,x,y,z,w,h){
+ let side=Math.sign(x);
+ quad(V(x,y+h/2,z+side*w/2),V(x,y+h/2,z-side*w/2),V(x,y-h/2,z-side*w/2),V(x,y-h/2,z+side*w/2),0xffffff,-14,0,{u:(d.id%5+.008)/5,v:(floor(d.id/5)+.012)/4,sw:.984/5,sh:.976/4});
+}
 const stationB=(x,y,z,w,h,d,c,m=0)=>box(V(x,y,z),w,h,d,c,0,0,m);
 function stBeam(a,b,w,c,m=0){
  // cross-section truss in an arbitrary plane; avoids zero-length line3
@@ -53,10 +77,10 @@ function buildStation(){
   stationB(x,.178,-63,.10,.013,8.6,SCYAN,-7)
  }
  for(let z=-78;z>-147;z-=4){stationB(0,.015,z,50,.03,4,0x25333d,-3)}
- // Track lanes are physically excluded from pedestrian movement. Platform
+ // Track lanes are walkable in this fictional simulation. Platform
  // floor and track bed are distinct elevations.
  for(let x of stationTracks){
-  rectCollider(x,-113.4,3.55,69,.28);
+
   stationB(x,.03,-113.5,3.35,.06,69,0x252b30,-3);
   for(let u of [-.79,.79]){
    stationB(x+u,.13,-113.5,.09,.11,69,0x92a4af,-2);
@@ -167,7 +191,7 @@ function buildStation(){
  rectCollider(0,-147.8,52,.7,20);
  interactable('調べる','中央駅・発着案内',V(0,.2,-71.5),['普通列車は4線、特急は2線。各車両は順に入線し、停車してから折り返します。','駅の「発着案内」から各ホームの現在の車両を確認できます。']);
  for(let i=0;i<stationPlatforms.length;i++){
-  let x=stationPlatforms[i];interactable('調べる','ホーム '+(i+1),V(x,.32,-80.2),['黄色い線の内側から列車を眺めよう。','普通3形式・特急14形式のオリジナル車両が発着します。']);
+  let x=stationPlatforms[i];interactable('調べる','ホーム '+(i+1),V(x,.32,-80.2),['黄色い線の内側から列車を眺めよう。','普通3形式・特急14形式・激レア3形式のオリジナル車両が発着します。']);
  }
  buildFleet();
 }
@@ -179,15 +203,17 @@ function trainRing(z,w,y0,h,shape){
  return ring.map(([x,y])=>V(x,y,z))
 }
 function shellStrip(a,b,col){
- for(let i=0;i<a.length;i++){let j=(i+1)%a.length;quad(a[i],b[i],b[j],a[j],material(col,i===4?1.12:i===0||i===8?.86:.98),-4)}
+ for(let i=0;i<a.length;i++){let j=(i+1)%a.length;quad(a[i],b[i],b[j],a[j],material(col,i===4?1.12:i===0||i===8?.86:.98),-10)}
 }
-function trainCap(r,c){let center=V(0,(r[0][1]+r[4][1])*.5,r[0][2]);for(let i=0;i<r.length;i++)quad(center,r[i],r[(i+1)%r.length],center,c,-4)}
+function trainCap(r,c){let center=V(0,(r[0][1]+r[4][1])*.5,r[0][2]);for(let i=0;i<r.length;i++)quad(center,r[i],r[(i+1)%r.length],center,c,-10)}
 function tb(x,y,z,w,h,d,c,m=0){box(V(x,y,z),w,h,d,c,0,0,m)}
-function trainWindow(x,y,z,w,h,shine,edge=0x142b3c){
- // Recessed dark window frame with warm interior and headrest silhouettes.
- tb(x,y,z,.065,h+.095,w+.09,edge,-4);tb(x*1.013,y,z,.045,h,w,shine,-7);
- for(let s of [-1,1])tb(x*1.021,y-.13,z+s*w*.28,.025,h*.52,w*.18,0x536777,-4);
- tb(x*1.025,y+h*.38,z,.023,.055,w*.87,0xd1e8e8,-7);
+function trainWindow(x,y,z,w,h,shine,edge=0x142b3c,style=0){
+ // Individually UV-mapped convex seal and pane, not an emissive painted rectangle.
+ let side=Math.sign(x),fx=x+side*.043;
+ tb(x,y,z,.055,h+.09,w+.09,edge,-8);
+ let a=V(fx,y+h/2,z+side*w/2),b=V(fx,y+h/2,z-side*w/2),c=V(fx,y-h/2,z-side*w/2),d=V(fx,y-h/2,z+side*w/2);
+ quad(a,b,c,d,shine,style?-12:-11);
+ tb(fx+side*.006,y+h*.49,z,.018,.026,w,0x8b9ca6,-2);
 }
 function carEquipment(def,z,first,last){
  const H=def.height,roof=.48+H;
@@ -208,16 +234,16 @@ function carEquipment(def,z,first,last){
  if(!last){tb(0,1.7,z-def.len*.5-.17,2.26,2.25,.36,0x192632,-8);tb(0,.50,z-def.len*.5-.25,.65,.24,.55,0x4d5864,-2)}
 }
 function trainCar(def,index){
- const w=def.style==='double'?1.48:1.39,base=.48,H=def.height,L=def.len,front=-index*(L+.43),end=front-L,first=index===0,last=index===def.cars-1;
+ const w=['double','phoenix'].includes(def.style)?1.48:1.39,base=.48,H=def.height,L=def.len,front=-index*(L+.43),end=front-L,first=index===0,last=index===def.cars-1;
  const nose=first?def.nose:0,tail=last?min(def.nose,2.6):0;
  let sections=[];
  if(first){
   // front tip and curved windshield shoulder, unique slope for each family
-  let tips=def.style==='metro'||def.style==='commuter'? .78:def.style==='needle'?.18:.38;
+  let tips=def.style==='metro'||def.style==='commuter'? .78:['needle','abyss'].includes(def.style)?.18:.38;
   let profile=def.style==='classic'?[0,.23,.55,1]:[0,.18,.42,.68,1];
   for(let p of profile){
    let width=w*(tips+(1-tips)*sin(p*PI*.5)),h=H*(.58+.42*sin(p*PI*.5)),y=base+(1-p)*.15;
-   if(def.style==='faceted')width=w*(tips+(1-tips)*p);
+   if(def.style==='crown')width=w*(.42+.58*sin(p*PI*.5));if(def.style==='phoenix')h=H*(.69+.31*sin(p*PI*.5));if(def.style==='faceted')width=w*(tips+(1-tips)*p);
    sections.push(trainRing(front-p*nose,width,y,h,def.style))
   }
  }else sections.push(trainRing(front,w,base,H,def.style));
@@ -230,19 +256,29 @@ function trainCar(def,index){
  for(let s of [-1,1]){
   let x=s*(w+.016);
   let stripeY=base+H*(def.style==='classic'?.31:.22);
-  tb(x,stripeY,mid,.045,def.style==='blade'?.105:.18,span,def.accent,-7);
+  tb(x,stripeY,mid,.045,def.style==='blade'?.105:.18,span,def.accent,-10);
   tb(x,base+.23,mid,.05,.12,span,0x334453,-2);
   let windows=def.style==='metro'?7:def.style==='panorama'?3:def.style==='sleeper'?5:6;
   for(let k=0;k<windows;k++){
    let zz=stop+(k+.5)*span/windows,ww=span/windows*(def.style==='panorama'?.89:.72);
-   if(def.style==='double'){trainWindow(x,base+H*.36,zz,ww,.65,def.glass);trainWindow(x,base+H*.67,zz,ww,.66,def.glass);}
-   else trainWindow(x,base+H*.64,zz,ww,def.style==='panorama'?1.02:.72,def.glass);
+   if(['double','phoenix'].includes(def.style)){trainWindow(x,base+H*.36,zz,ww,.65,def.glass,0x142b3c,def.id%2);trainWindow(x,base+H*.67,zz,ww,.66,def.glass,0x142b3c,def.id%2);}
+   else trainWindow(x,base+H*.64,zz,ww,['panorama','abyss','crown'].includes(def.style)?1.02:.72,def.glass,0x142b3c,def.id%2);
   }
   for(let zz of [start-.70,stop+.75]){
    tb(x*1.017,base+H*.42,zz,.045,H*.68,1.02,material(def.body,.74),-2);
-   tb(x*1.028,base+H*.60,zz,.034,.70,.62,def.glass,-7);
+   trainWindow(x*1.027,base+H*.60,zz,.62,.70,def.glass,0x142b3c,def.id%2);
    tb(x*1.033,base+H*.30,zz,.030,.10,.45,def.accent,-7);
    tb(x*1.034,base+H*.43,zz,.036,.07,.06,0xc5dfeb,-2)
+  }
+  trainDecal(def,x*1.025,base+H*.39,mid,1.26,.56);
+  // Lower service vents and riveted seams, chrome accents.
+  tb(x*1.022,base+.47,mid,.035,.22,min(span*.29,2.7),0x435563,-13);
+  for(let zz of [start-.15,stop+.15])tb(x*1.018,base+H*.35,zz,.026,H*.64,.024,0x334554,-2);
+  if(def.rare){
+   tb(x*1.024,base+H*.84,mid,.035,.055,span,def.accent,-7);
+   tb(x*1.023,base+.28,mid,.075,.065,span,def.accent,-7);
+   for(let k=0;k<5;k++){let z=mid+(k-2)*.32;tb(x*1.025,base+H*.36,z,.028,.14,.11,def.accent,-7);}
+   if(def.style==='abyss')tb(x*1.05,base+.19,mid,.21,.14,span,0x3a9fb4,-10);
   }
   if(def.style==='hover'||def.style==='needle')tb(s*(w+.12),base+.30,mid,.26,.14,span,def.accent,-7);
   if(def.style==='classic')tb(x*1.016,base+H*.84,mid,.04,.075,span,SGOLD,-7);
@@ -268,30 +304,61 @@ function trainCar(def,index){
    tb(s*w*.31,base+.43,front+.03,.22,.17,.08,def.accent,-7)
   }
   tb(0,base+.28,front+.045,w*.82,.10,.09,0xd1e9ee,-7);
+  if(def.rare){
+   let t=sections[0],tipw=abs(t[2][0]);
+   for(let side of [-1,1]){
+    stBeam(V(side*tipw*.92,ty+th*.34,front+.05),V(side*w*.72,base+H*.24,front-n*.83),.06,def.accent,-7);
+    if(def.style==='phoenix')stBeam(V(side*w*.78,base+H*.80,front-n*.72),V(side*w*1.02,base+H*.97,front-n-1.0),.14,def.accent,-10);
+   }
+   tb(0,ty+th*.36,front+.063,tipw*.36,.09,.06,def.accent,-7);
+  }
   if(def.style==='observation')tb(0,base+H*.92,front-n*.95,1.1,.29,.62,def.accent,-7)
  }
  if(last){for(let s of [-1,1])tb(s*.55,base+.62,end-.035,.20,.11,.08,0xff524f,-7);}
+ if(def.rare){let roof=base+H,midz=front-L/2;
+   if(def.style==='crown')for(let k=0;k<5;k++){let zz=midz+(k-2)*.65;tb(0,roof+.14,zz,1.06,.18,.22,def.accent,-2);}
+   if(def.style==='abyss')for(let side of [-1,1]){tb(side*.64,roof+.12,midz,.16,.20,L*.44,def.accent,-7);}
+   if(def.style==='phoenix')for(let side of [-1,1]){stBeam(V(side*.38,roof,midz+1.7),V(side*1.18,roof+.59,midz-1.6),.10,def.accent,-10);tb(side*.78,roof+.10,midz,.09,.13,3.3,def.accent,-7);}
+ }
  carEquipment(def,front-L/2,first,last);
 }
 function buildFleet(){
- const old=batch;for(let t of fleet){batch=new Batch();for(let i=0;i<t.cars;i++)trainCar(t,i);batch.send();trainBatches.push(batch)}
+ buildRailDecals();const old=batch;for(let t of fleet){batch=new Batch();for(let i=0;i<t.cars;i++)trainCar(t,i);batch.send();trainBatches.push(batch)}
  batch=old;
 }
+const railSeed=Math.random()*10000;
+function fractRail(x){return x-floor(x)}
 function stationSchedule(now=time){
  // 4 ordinary tracks, 2 express tracks. Initial phases staggered; every
  // train pulls in, dwells, and reverses out of the terminal.
  for(let i=0;i<stationTracks.length;i++){
   let express=i===1||i===4,period=express?30:22,phaseOffset=[7,10,13,4,16,19][i];
   let t=now+phaseOffset,cycle=floor(t/period),phase=t%period,arr=express?7:5,dwell=express?16:12,depart=period-arr-dwell;
-  let id=express?3+((cycle*2+(i===4?1:0))%14):(cycle+i)%3;
+  // Each express departure has a 3% one-off chance, per train rotation cycle.
+  let rnd=fractRail(sin(cycle*81.71+i*192.77+railSeed)*43758.5453);
+  let id=express?(rnd<.03?17+floor(rnd/.01):3+((cycle*2+(i===4?1:0))%14)):(cycle+i)%3;
   let off=phase<arr?74*(1-(phase/arr)**.54):phase<arr+dwell?0:74*((phase-arr-dwell)/depart)**1.65;
   let state=phase<arr?'入線中':phase<arr+dwell?'停車中':'発車中';
-  trainState[i]={i,id,x:stationTracks[i],z:st.head-off,state,remain:Math.ceil(phase<arr?arr-phase:phase<arr+dwell?arr+dwell-phase:period-phase),express,phase};
-  if(player.z<-58&&phase>=arr&&phase<arr+dwell&&hypot(player.x-stationTracks[i],player.z-st.head)<26)seenTrains.add(id)
+  let previous=trainState[i];
+  trainState[i]={i,id,x:stationTracks[i],z:st.head-off,previousZ:previous?.z??st.head-off,state,remain:Math.ceil(phase<arr?arr-phase:phase<arr+dwell?arr+dwell-phase:period-phase),express,phase};
+  if(inStation(player.x,player.z)&&phase>=arr&&phase<arr+dwell&&abs(player.x-stationTracks[i])<8&&player.z<tFrontLimit(trainState[i])&&player.z>trainState[i].z-(fleet[id].len+.43)*fleet[id].cars-4)seenTrains.add(id)
  }
+}
+function tFrontLimit(t){return t.z+4}
+function trainTarget(){
+ if(!inStation(player.x,player.z))return null;
+ let best=null,dist=3.25;
+ for(let t of trainState){
+  if(t.z<-148)continue;
+  let d=fleet[t.id],z=clamp(player.z,t.z-(d.len+.43)*d.cars,t.z),x=t.x+(player.x<t.x?-1.47:1.47);
+  let dd=hypot(player.x-x,player.z-z);
+  if(dd<dist){dist=dd;best={kind:'調べる',name:d.name+(d.rare?' ✦':''),p:V(x,1.4,z),id:'train-'+d.id,lines:[d.type+' ｜ '+d.destination+' 行き（'+(t.i+1)+'番線）', d.rare?'非常に珍しい特別編成。':'雨街中央駅から '+d.destination+' へ向かう '+d.name+'。']}}
+ }
+ return best;
 }
 function drawStationTrains(){
  if(cam[2]>-34)return;
+ bind(world,4,railDecalTexture,'railDecals');
  for(let t of trainState){if(!t||t.z<-150)continue;gl.uniform3f(loc(world,'trainOffset'),t.x,0,t.z);trainBatches[t.id].draw();}
  gl.uniform3f(loc(world,'trainOffset'),0,0,0);
 }
@@ -310,14 +377,14 @@ function stationMap(mg,cx,cy,f){
  mg.fillStyle='#385667';mg.fillRect(cx-25.5*f,cy-148*f,51*f,90*f);
  mg.fillStyle='#688896';mg.fillRect(cx-25*f,cy-78*f,50*f,20*f);
  for(let x of stationTracks){mg.fillStyle='#121e28';mg.fillRect(cx+(x-1.65)*f,cy-148*f,3.3*f,69*f)}
- for(let t of trainState){if(t.z<-148)continue;mg.fillStyle=t.express?'#eebf75':'#70e4d8';mg.fillRect(cx+(t.x-1.1)*f,cy+(t.z-39)*f,2.2*f,39*f)}
+ for(let t of trainState){if(t.z<-148)continue;mg.fillStyle=fleet[t.id].rare?'#f6a0ed':t.express?'#eebf75':'#70e4d8';mg.fillRect(cx+(t.x-1.1)*f,cy+(t.z-39)*f,2.2*f,39*f)}
 }
 function refreshStationBoard(){
  let btn=$('stationBoard');btn.hidden=!inStation(player.x,player.z);
  if(!$('stationDialog').open)return;
  const body=$('trainRows');body.replaceChildren(...trainState.map(t=>{
   let d=fleet[t.id],row=document.createElement('div');row.className='train-row';let color='#'+d.accent.toString(16).padStart(6,'0');
-  row.innerHTML='<span class="track-num">'+(t.i+1)+'</span><span class="train-name"><b>'+d.name+'</b><small>'+d.type+' · '+d.style+'</small></span><span class="train-state">'+t.state+'<small>'+t.remain+' 秒</small></span>';row.style.setProperty('--train',color);return row;
+  row.innerHTML='<span class="track-num">'+(t.i+1)+'</span><span class="train-name"><b>'+d.name+'</b><small>'+d.type+' · '+d.destination+' 行き'+'</small></span><span class="train-state">'+t.state+'<small>'+t.remain+' 秒</small></span>';row.style.setProperty('--train',color);return row;
  }));
  $('trainCount').textContent=seenTrains.size+' / '+fleet.length+' 形式を観察';
 }

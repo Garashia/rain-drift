@@ -59,17 +59,17 @@ void main(){
 }`);
 const world=program(common+`
 layout(location=0) in vec3 pos;layout(location=1) in vec3 color;layout(location=2) in vec2 st;layout(location=3) in vec2 info;
-out vec2 uv;out vec3 tint;out vec3 wp;out float depth;out float live;flat out float mode;
+out vec2 uv;out vec3 tint;out vec3 wp;out vec3 localPos;out float depth;out float live;flat out float mode;
 uniform float sectors[8];uniform vec3 trainOffset;
 void main(){
  mode=info.x;live=info.y<0.?1.:sectors[int(clamp(info.y,0.,7.))];
- wp=pos+trainOffset;tint=color;uv=st;
+ localPos=pos;wp=pos+trainOffset;tint=color;uv=st;
  vec3 d=vec3(wp.x,wp.y*mirror,wp.z)-eye;
  depth=dot(d,L);
  gl_Position=vec4(vec2(dot(d,R),dot(d,U))*scale,1.0018*depth-.51,depth);
 }`,common+`
-in vec2 uv;in vec3 tint;in vec3 wp;in float depth;in float live;flat in float mode;
-uniform sampler2D atlas,reflection,turbulence;uniform vec2 res;out vec4 outColor;
+in vec2 uv;in vec3 tint;in vec3 wp;in vec3 localPos;in float depth;in float live;flat in float mode;
+uniform sampler2D atlas,reflection,turbulence,railDecals;uniform vec2 res;out vec4 outColor;
 float hash(vec2 a){return fract(51.883*fract(dot(a,vec2(.06711056,.00583715))));}
 // Material library. Ray-box interiors, height-field intersection, and
 // roughness-dependent BRDF. All textures are procedural and world anchored.
@@ -148,6 +148,50 @@ vec3 roomLighting(vec3 v,vec3 n,out float lightMask){
  // Physical mullion and outer frame.
  float mull=smoothstep(.008,.024,abs(g.x-.5));col=mix(edge,col,mull);
  return mix(edge,col,opening);
+}
+// Train-specific UV-mapped cabin: parallax of opposite windows, aisle, seats and racks.
+vec3 railInterior(vec3 v,vec3 n,vec3 tint,float style,out float emission){
+ vec3 tangent=normalize(cross(vec3(0.,1.,0.),n));
+ // UV is deliberately oriented with increasing local tangent, y downward.
+ vec3 ro=vec3(clamp(uv,vec2(.001),vec2(.999)),.001);
+ vec3 rd=vec3(-dot(v,tangent)*1.5,v.y*1.25,max(.025,dot(v,n)));
+ vec3 safe=rd+vec3(.00001);
+ vec3 ts=(mix(vec3(0.),vec3(1.),step(0.,rd))-ro)/safe;
+ float t=max(0.,min(ts.x,min(ts.y,ts.z)));
+ vec3 p=clamp(ro+rd*t,0.,1.);
+ vec3 warm=mix(vec3(.83,.67,.47),vec3(.58,.76,.81),clamp(tint.b,0.,1.));
+ vec3 c=warm*.39;
+ emission=.04;
+ if(ts.z<=min(ts.x,ts.y)){
+   float win=step(.12,p.x)*step(p.x,.88)*step(.19,p.y)*step(p.y,.61);
+   vec3 exterior=vec3(.045,.09,.14)+vec3(.10,.17,.20)*noise2(vec2(p.x*2.,p.y*3.+localPos.z*.1));
+   c=mix(warm*.53,exterior,win);c+=warm*.13*step(.72,p.y);
+ }else if(ts.y<=ts.x){
+   if(rd.y<0.){float lamp=step(.10,p.x)*step(p.x,.90)*step(.38,p.z)*step(p.z,.56);c=warm*(.47+.44*lamp);emission=.32*lamp;}
+   else c=warm*.22*(.7+.3*noise2(p.xz*5.));
+ }else c=warm*(.32+.12*step(.90,fract(p.y*7.)));
+ // Ray-box volumes: seat backs, headrests, seat cushions and luggage rack.
+ float back1=rayFurniture(ro,rd,vec3(.09,.35,.18),vec3(.22,.99,.53));
+ float back2=rayFurniture(ro,rd,vec3(.73,.35,.49),vec3(.86,.99,.83));
+ float seat1=rayFurniture(ro,rd,vec3(.20,.77,.18),vec3(.49,.91,.53));
+ float seat2=rayFurniture(ro,rd,vec3(.46,.77,.49),vec3(.75,.91,.83));
+ float rack=rayFurniture(ro,rd,vec3(.04,.08,.18),vec3(.96,.14,.40));
+ float nearest=min(min(back1,back2),min(min(seat1,seat2),rack));
+ if(nearest<t){
+   vec3 q=ro+rd*nearest;
+   vec3 fabric=mix(vec3(.10,.22,.30),vec3(.39,.16,.25),style);
+   c=nearest==rack?warm*.42:fabric*(.83+.28*noise2(q.xy*18.));
+   if(nearest!=rack&&q.y<.49)c=mix(c,warm*.64,.83);
+   emission=0.;
+ }
+ float F=.055+.76*pow(1.-clamp(dot(v,n),0.,1.),3.);
+ vec3 reflectTint=vec3(.10,.18,.24)+vec3(.11,.19,.23)*noise2(vec2(localPos.z*.17,localPos.y*.48));
+ c=mix(c,reflectTint,F);
+ // rubber seal, specular glass edge, subtle tint
+ float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+ c=mix(vec3(.032,.054,.071),c,smoothstep(.012,.035,edge));
+ emission*=1.-F;
+ return c;
 }
 float relief(vec2 p,float kind){
  vec2 q=fract(p);
@@ -277,8 +321,25 @@ void main(){
      c*=1.06;emit=1.;
    }else if(mode>-8.5){ // matte cloth, rubber
      float grain=noise2(vec2(wp.x+wp.z,wp.y)*48.);c=brdf(c*(.89+.20*grain),n,v,.86,0.);
-   }else{ // indoor wood floor POM
+   }else if(mode> -9.5){ // indoor wood floor POM
      float rough;c=pavementMat(v,c,2.,n,rough);c=brdf(c,n,v,rough,0.);
+   }else if(mode> -10.5){ // rail car paint: UV mapped brushed clearcoat, seams, speckle
+     vec2 q=vec2(localPos.z,localPos.y);
+     float brush=noise2(q*vec2(.5,39.));
+     float fleck=noise2(q*vec2(23.,46.));
+     float seam=smoothstep(.004,.018,abs(fract(q.x/2.7)-.5));
+     float dirt=(1.-smoothstep(.48,.95,localPos.y))*noise2(q*vec2(2.,8.));
+     c*= (.84+.23*brush+.10*fleck)*(.83+.17*seam)*(1.-.30*dirt);
+     c=brdf(c,n,v,.24,.62);
+     c+=vec3(.07,.14,.19)*pow(1.-max(0.,dot(n,v)),2.);
+   }else if(mode> -12.5){ // local window UV, different seat fabrics
+     c=railInterior(v,n,tint,mode< -11.5?1.:0.,emit);
+   }else if(mode> -13.5){ // UV mapped equipment grilles
+     float grille=smoothstep(.17,.34,fract(uv.x*22.));
+     c=brdf(c*(.27+.73*grille)*(.88+.14*noise2(uv*6.)),n,v,.38,.72);
+   }else{ // independently authored UV decal atlas
+     c=texture(railDecals,uv).rgb;
+     c=brdf(c,n,v,.47,.12)+c*.28;
    }
  }
  if(mode>1.5&&mode<2.05){emit=smoothstep(.24,.72,max(c.r,max(c.g,c.b)));c*=.94+emit*.18;}
@@ -563,6 +624,7 @@ function render(){
   if(intensity>ring[3]&&pt[0]>=0&&pt[0]<=W&&pt[1]>=0&&pt[1]<=H)
    ring=[pt[0]/W,1-pt[1]/H,.018+.37*(1-(1-u)**2),intensity]
  }
+ if(!calm&&railHit.age>=0&&railHit.age<.38)ring=[.5,.5,.05+railHit.age*.90,.030*(1.-railHit.age/.38)];
  gl.uniform1f(loc(present,'aspect'),aspect);gl.uniform4fv(loc(present,'impactRing'),ring);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }

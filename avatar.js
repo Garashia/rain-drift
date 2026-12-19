@@ -6,7 +6,7 @@ const avProgram=program(common+`
 layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNormal;layout(location=2)in vec2 aUV;
 layout(location=3)in vec4 aJoints;layout(location=4)in vec4 aWeights;
 layout(location=5)in vec3 aBlink;layout(location=6)in vec3 aTalk;
-uniform sampler2D bones;uniform vec2 expression;uniform vec4 actor;uniform float bodyScale;
+uniform sampler2D bones;uniform vec2 expression;uniform vec4 actor;uniform float bodyScale;uniform vec3 knock;
 out vec2 st;out vec3 nrm;out vec3 wp;out float dep;
 mat4 joint(int j){return mat4(texelFetch(bones,ivec2(0,j),0),texelFetch(bones,ivec2(1,j),0),texelFetch(bones,ivec2(2,j),0),texelFetch(bones,ivec2(3,j),0));}
 void main(){
@@ -14,8 +14,12 @@ void main(){
  mat4 skin=joint(int(aJoints.x))*weights.x+joint(int(aJoints.y))*weights.y+joint(int(aJoints.z))*weights.z+joint(int(aJoints.w))*weights.w;
  vec3 local=(skin*vec4((aPos+aBlink*expression.x+aTalk*expression.y)/16000.,1.)).xyz*bodyScale;
  float c=cos(actor.w),s=sin(actor.w);
+ float cr=cos(knock.y),sr=sin(knock.y),cp=cos(knock.z),sp=sin(knock.z);
+ mat3 turn=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.);
+ mat3 pitch=mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp);
+ local=turn*pitch*(local-vec3(0.,.82,0.))+vec3(0.,.82*abs(cr),0.);local.y+=knock.x;
  wp=actor.xyz+vec3(c*local.x-s*local.z,local.y,s*local.x+c*local.z);
- vec3 n=mat3(skin)*aNormal;nrm=normalize(vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z));st=aUV;
+ vec3 n=turn*pitch*mat3(skin)*aNormal;nrm=normalize(vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z));st=aUV;
  vec3 d=vec3(wp.x,wp.y*mirror,wp.z)-eye;dep=dot(d,L);gl_Position=vec4(vec2(dot(d,R),dot(d,U))*scale,1.0018*dep-.51,dep);
 }`,common+`
 in vec2 st;in vec3 nrm;in vec3 wp;in float dep;out vec4 frag;
@@ -102,6 +106,13 @@ function avatarPose(){
    let side=name.startsWith('left')?-1:1,k=name.replace('LowerArm',''),phase=cyc+(side<0?0:PI),ang=.30*walk*cos(phase)*(1-run)+(.77*cos(phase)-.08)*run-(.10+.99*run);
    let d=V(-side*.05,-cos(ang),sin(ang));q=aqfrom(AV.nodes[ainm[k+'Hand']].t,d);
   }else if(name==='leftEye'||name==='rightEye')q=aqmul(pq,aq(V(0,1,0),.024*sin(time*.87)));
+  if(railHit.age>=0){
+   let f=railHit.pose;
+   if(/UpperArm$/.test(name)){let side=name.startsWith('left')?-1:1;q=aqfrom(AV.nodes[ainm[name.replace('UpperArm','LowerArm')]].t,V(side*(.22+.68*f),-.8+.55*f,-.35*f));}
+   if(/LowerArm$/.test(name)){let side=name.startsWith('left')?-1:1;q=aqfrom(AV.nodes[ainm[name.replace('LowerArm','Hand')]].t,V(side*.15,-.6,-.65*f));}
+   if(/UpperLeg$/.test(name))q=aqmul(q,aq(V(1,0,0),-.55*f));
+   if(/LowerLeg$/.test(name))q=aqmul(q,aq(V(1,0,0),.80*f));
+  }
   avWorld[i]=p;avQ[i]=q;
  }
  for(let j=0;j<AV.joints.length;j++){
@@ -114,7 +125,7 @@ function drawAvatar(side){
  if(!avatarReady)return;
  view(avProgram,side);bind(avProgram,3,avatarBoneTex,'bones');
  let b=(time+.4)%4.9,blink=b<.22?sin(PI*b/.22)**1.8:0,talk=active?(.35+.65*sin(time*5)**2):0;
- gl.uniform2f(loc(avProgram,'expression'),blink,talk);gl.uniform4f(loc(avProgram,'actor'),player.x,player.ground,player.z,player.angle);gl.uniform1f(loc(avProgram,'bodyScale'),avatarScale);
+ gl.uniform2f(loc(avProgram,'expression'),blink,talk);gl.uniform4f(loc(avProgram,'actor'),player.x,player.ground,player.z,player.angle);gl.uniform1f(loc(avProgram,'bodyScale'),avatarScale);gl.uniform3f(loc(avProgram,'knock'),railHit.air,railHit.roll,railHit.spin);
  gl.disable(gl.CULL_FACE);
  for(const m of avatarMeshes){
   gl.bindVertexArray(m.vao);

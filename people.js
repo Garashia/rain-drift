@@ -79,5 +79,5 @@ function human(p,yaw,phase,walk,coat,hair,isHero=false){
 function drawPeople(){
  batch=movable;zone=-1;
  for(let p of people){if(len(sub(p.p,cam))>50)continue;human(p.p,p.angle,0,0,p.coat,p.hair,false)}
- if(!avatarReady)heroBody();
+ if(avatarError)heroBody();
 }
