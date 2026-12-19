@@ -120,6 +120,12 @@ void main(){
    c+=fogTint*(.07+.39*band)+vec3(.22,.11,.049)*pow(max(.0,1.-abs(r.x+.1)),16.);
   }
  }
+ if(mode>2.05&&mode<2.5){
+  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+  n=faceforward(n,normalize(wp-eye),n);
+  float key=.64+.13*max(0.,dot(n,normalize(vec3(-.4,.85,.55))));
+  c=c*key+vec3(.018,.031,.061)*max(0.,dot(n,vec3(.84,.22,.1)));
+ }
  if(mode>=0.&&mode<.5&&max(c.r,max(c.g,c.b))<.9){
   vec2 grainUV=vec2(wp.x+wp.z,wp.y+wp.z*.2);
   c*=.86+.2*texture(turbulence,grainUV*.28).r+.076*hash(floor(grainUV*34.));
@@ -180,7 +186,7 @@ void main(){
  vec3 sum=vec3(0.);
  for(int i=-5;i<=5;i++){
   vec3 a=texture(src,uv+float(i)*stepUV).rgb;
-  sum+=a*mix(1.,smoothstep(.54,.98,max(max(a.r,a.g),a.b)),first)*(6.-abs(float(i)))/36.;
+  sum+=a*mix(1.,smoothstep(.68,.99,max(max(a.r,a.g),a.b)),first)*(6.-abs(float(i)))/36.;
  }
  outColor=vec4(sum,1.);
 }`);
@@ -292,14 +298,14 @@ const fixed=new Batch(),buildings=new Batch(),movable=new Batch(),gas=new Batch(
 let batch=fixed,zone=-1;
 function quad(a,b,c,d,color,mode=0,tile=0,crop=null){
  const [r,g,h]=rgb(color),dst=batch.data;
- const u=(tile%4+.006)*.25,v=(floor(tile/4)+.006)*.25,plain=mode>=4||mode<0,s=plain?0:u,t=plain?0:v,w=plain?1:.247;
+ const u=(tile%4+.006)*.25,v=(floor(tile/4)+.006)*.2,plain=mode>=4||mode<0,s=plain?0:u,t=plain?0:v,w=plain?1:.247,hv=plain?1:.1976;
  function vertex(p,x,y){dst.push(p[0],p[1],p[2],r,g,h,x,y,mode,zone)}
  if(crop){
-  const x=s+crop.u*w,y=t+crop.v*w,x1=x+crop.sw*w,y1=y+crop.sh*w;
+  const x=s+crop.u*w,y=t+crop.v*hv,x1=x+crop.sw*w,y1=y+crop.sh*hv;
   vertex(a,x,y);vertex(b,x1,y);vertex(c,x1,y1);vertex(a,x,y);vertex(c,x1,y1);vertex(d,x,y1);
   return
  }
- vertex(a,s,t);vertex(b,s+w,t);vertex(c,s+w,t+w);vertex(a,s,t);vertex(c,s+w,t+w);vertex(d,s,t+w)
+ vertex(a,s,t);vertex(b,s+w,t);vertex(c,s+w,t+hv);vertex(a,s,t);vertex(c,s+w,t+hv);vertex(d,s,t+hv)
 }
 function panel(p,r,u,c,m=0,t=0){
  const a=add(p,u),b=sub(p,u);quad(sub(a,r),add(a,r),add(b,r),sub(b,r),c,m,t)

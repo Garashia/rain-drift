@@ -33,7 +33,7 @@ function line3(a,b,w,c){
  panel(p,mul(d,.5),mul(r,w),c);panel(p,mul(d,.5),V(0,w),c)
 }
 function makeAtlas(){
- const c=document.createElement('canvas');c.width=c.height=2048;const g=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=2048;c.height=2560;const g=c.getContext('2d');
  const tile=(i,fn)=>{g.save();g.translate(i%4*512,floor(i/4)*512);g.beginPath();g.rect(0,0,512,512);g.clip();fn();g.restore()};
  const fill=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  const label=(str,y,size,col)=>{g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.font='700 '+size+'px sans-serif';g.fillText(str,256,y,475)};
@@ -55,6 +55,7 @@ function makeAtlas(){
  });
  const ads=[['宵','Y O I  /  RADIO','#fc86b5'],['電脳通信','SYNTH / CONNECT','#7ae8ee'],['雨の記録','LAST RAIN','#f8bd70'],['高架鉄道','NIGHT TRANSIT','#acf9f1'],['OPEN','入店できます','#92f3af']];
  for(let j=0;j<5;j++)tile(11+j,()=>{let [a,b,c]=ads[j];fill(0,0,512,512,'#18202a');g.shadowColor=c;g.shadowBlur=21;label(a,215,a.length===1?220:115,c);label(b,390,38,c);g.shadowBlur=0;fill(10,14,492,2,c);fill(10,494,492,2,c)});
+ for(let i=0;i<3;i++)tile(16+i,()=>paintFace(g,i));
  upload(c)
 }
 function sign(at,a,x,y,z,w,h,t,c=0xffffff){
