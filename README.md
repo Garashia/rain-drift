@@ -88,3 +88,9 @@
 - 2F：高さ6.4mの展望コンコース、東西回廊、展望ブリッジ、北連絡ブリッジ。立体的に線路を横断できる。改札内からのみアクセス。昇降機は短い暗転で階を切り替える（かごの上下移動アニメーションは省略）。ホーム階以外には列車との接触判定なし。
 - 構内図ボタン：B1F・1F・2F切替、現在地矢印、改札・券売機・階段・昇降機・施設、1Fは列車位置を描画。ミニマップも現在の階に合わせる。迷路型の表示領域は実際の歩行可能判定・メッシュの共通データを投影。経路探索までは未実装。
 - キャッシュ回避URL：https://garashia.github.io/rain-drift/v11.html
+
+## 制作について / AI-generated project
+
+本プロジェクトは、Garashia の指示に基づき、ChatGPT（OpenAI）が生成・実装しました。
+
+This project was generated and developed by ChatGPT (OpenAI) following Garashia's directions.
